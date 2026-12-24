@@ -39,7 +39,7 @@ export function Langkah({ value, on, min = 0, max = 999, step = 1, akhiran = '',
   </span>
 }
 export function Pilih<T extends string | number>({ opsi, value, on, label }: { opsi: readonly (readonly [T, ReactNode])[]; value: T; on: (v: T) => void; label: string }) {
-  return <div className="pilih" role="radiogroup" aria-label={label}>{opsi.map(([v, t]) => <button type="button" role="radio" aria-checked={v === value} key={v} onClick={() => on(v)}>{t}</button>)}</div>
+  return <div className={'pilih' + (opsi.length > 3 ? ' banyak' : '')} role="radiogroup" aria-label={label}>{opsi.map(([v, t]) => <button type="button" role="radio" aria-checked={v === value} key={v} onClick={() => on(v)}>{t}</button>)}</div>
 }
 export function Saklar({ label, hint, value, on }: { label: string; hint?: string; value: boolean; on: (v: boolean) => void }) {
   return <label className="saklar"><span><b>{label}</b>{hint && <small>{hint}</small>}</span><input type="checkbox" role="switch" checked={value} onChange={e => on(e.target.checked)} /></label>
@@ -124,4 +124,6 @@ export function Kanvas({ c, className = '', ...p }: { c: HTMLCanvasElement } & R
   useEffect(() => { const k = ref.current!; k.width = c.width; k.height = c.height; k.getContext('2d')!.drawImage(c, 0, 0) }, [c])
   return <canvas ref={ref} className={className} {...p} />
 }
+/** Waktu berjalan: tiap digit selebar tetap supaya tidak bergoyang. */
+export const Jam = ({ t }: { t: string }) => <span className="jam" role="timer" aria-label={t}>{[...t].map((c, i) => (/\d/.test(c) ? <i key={i}>{c}</i> : c))}</span>
 export const Angka2 = ({ data }: { data: (readonly [string, ReactNode, string?])[] }) => <dl className="angka">{data.map(([k, v, c]) => <div key={k} className={c}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>

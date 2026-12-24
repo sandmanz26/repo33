@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play, SkipForward, Stop } from '@phosphor-icons/react'
-import { Angka2, Btn, Kolom, Langkah, Teks } from '../ui/kit'
+import { Jam, Angka2, Btn, Kolom, Langkah, Teks } from '../ui/kit'
 import { getVal, setVal, useStored } from '../lib/store'
 import { durasi, geser, dari, num, ymd } from '../lib/format'
 import { audioCtx, lonceng } from '../lib/audio'
@@ -21,7 +21,7 @@ export default function Fokus() {
   useEffect(() => { if (!j || j.sisa !== null) return; const id = setInterval(() => { tik(x => x + 1); if (Date.now() >= j.akhir && !selesai.current) { selesai.current = true; lonceng(); getar(true); if (j.fase === 'fokus') { catat(a.fokus); mulai(j.ke % 4 === 0 ? 'panjang' : 'jeda', j.ke) } else setJ({ fase: 'fokus', akhir: 0, sisa: a.fokus * 6e4, ke: j.ke + 1 }) } }, 250); return () => clearInterval(id) }, [j]) // eslint-disable-line
   const hari = ymd(), per = (d: string) => log.filter(s => ymd(new Date(s.t)) === d).reduce((x, s) => x + s.menit, 0), pekan = Array.from({ length: 7 }, (_, i) => geser(hari, i - 6)).map(d => ({ d, m: per(d) })), mx = Math.max(60, ...pekan.map(p => p.m)), total = a[j?.fase ?? 'fokus'] * 60, lab = Object.entries(log.filter(s => ymd(new Date(s.t)) >= pekan[0].d && s.label).reduce<Record<string, number>>((o, s) => ({ ...o, [s.label]: (o[s.label] ?? 0) + s.menit }), {})).sort((x, y) => y[1] - x[1])
   return <>
-    <div className="kotak"><Lingkar p={j ? sisa / total : 1}><div className="waktu" data-testid="waktu">{durasi(Math.ceil(sisa))}</div><b>{j ? NAMA[j.fase] : 'Siap'}</b>{j?.fase === 'fokus' && <div className="redup">sesi ke-{j.ke}</div>}</Lingkar>
+    <div className="kotak"><Lingkar p={j ? sisa / total : 1}><div className="waktu" data-testid="waktu"><Jam t={durasi(Math.ceil(sisa))} /></div><b>{j ? NAMA[j.fase] : 'Siap'}</b>{j?.fase === 'fokus' && <div className="redup">sesi ke-{j.ke}</div>}</Lingkar>
       <Teks value={a.label} on={label => setA({ ...a, label })} placeholder="Mengerjakan apa?" aria-label="Mengerjakan apa" list="label-fokus" /><datalist id="label-fokus">{[...new Set(log.map(s => s.label).filter(Boolean))].slice(-8).map(x => <option key={x} value={x} />)}</datalist>
       <div className="aksi">{!j ? <Btn jenis="utama" ikon={Play} onClick={() => mulai('fokus', 1)}>Mulai fokus</Btn> : <>{j.sisa === null ? <Btn ikon={Pause} onClick={() => { setJ({ ...j, sisa: Math.max(0, j.akhir - Date.now()) }); batalIngatkan('fokus') }}>Jeda</Btn> : <Btn jenis="utama" ikon={Play} onClick={() => { audioCtx(); selesai.current = false; const akhir = Date.now() + j.sisa!; setJ({ ...j, akhir, sisa: null }); layarMenyala(true); ingatkan('fokus', 'Waktu habis', NAMA[j.fase] + ' selesai.', new Date(akhir)) }}>Lanjut</Btn>}
         {j.fase !== 'fokus' && <Btn ikon={SkipForward} onClick={() => mulai('fokus', j.ke + 1)}>Lewati istirahat</Btn>}<Btn ikon={Stop} onClick={() => { if (j.fase === 'fokus') catat((total - sisa) / 60); berhenti() }}>Selesai</Btn></>}</div></div>

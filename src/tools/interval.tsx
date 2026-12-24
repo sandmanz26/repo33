@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play, Stop } from '@phosphor-icons/react'
-import { Btn, Kolom, Langkah, Pilih, Saklar } from '../ui/kit'
+import { Btn, Jam, Kolom, Langkah, Pilih, Saklar } from '../ui/kit'
 import { useStored } from '../lib/store'
 import { durasi } from '../lib/format'
 import { audioCtx, bip, lonceng } from '../lib/audio'
@@ -25,7 +25,7 @@ export default function Interval() {
   if (j && kini) return <><div className={'kotak ' + (kini.j === 'kerja' ? 'merah' : 'hijau')} style={{ background: kini.j === 'siap' ? 'var(--muka)' : 'var(--c)', color: kini.j === 'siap' ? 'inherit' : 'var(--dc)' }}><div style={{ textAlign: 'center' }}><h2 style={{ fontSize: 30 }}>{NAMA[kini.j]}</h2><div style={{ fontSize: 120, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-.05em', fontVariantNumeric: 'tabular-nums' }}>{Math.ceil(sisa)}</div><b style={{ fontSize: 20 }}>Ronde {kini.r} dari {s.ronde}{s.set > 1 && `, set ${kini.s} dari ${s.set}`}</b><p>{r[i + 1] ? `Berikutnya: ${NAMA[r[i + 1].j].toLowerCase()} ${r[i + 1].d} detik` : 'Ini yang terakhir'}</p></div></div>
     <div className="kerja"><span>Sisa total<b>{durasi(tot - t)}</b></span><i style={{ '--p': `${(t / tot) * 100}%` } as React.CSSProperties} /></div>
     <div className="aksi"><Btn jenis="utama" ikon={j.jeda ? Play : Pause} onClick={() => setJ(j.jeda ? { mulai: j.mulai + Date.now() - j.jeda, jeda: null } : { ...j, jeda: Date.now() })}>{j.jeda ? 'Lanjut' : 'Jeda'}</Btn><Btn ikon={Stop} onClick={() => { setJ(null); layarMenyala(false); dulu.current = { i: -1, d: -1 } }}>Berhenti</Btn></div></>
-  return <><div className="kotak"><Lingkar p={1}><div className="waktu">{durasi(tot)}</div><b>{s.ronde * s.set} ronde</b></Lingkar><Btn jenis="utama" ikon={Play} onClick={() => { audioCtx(); layarMenyala(true); setJ({ mulai: Date.now(), jeda: null }) }}>Mulai</Btn></div>
+  return <><div className="kotak"><Lingkar p={1}><div className="waktu"><Jam t={durasi(tot)} /></div><b>{s.ronde * s.set} ronde</b></Lingkar><Btn jenis="utama" ikon={Play} onClick={() => { audioCtx(); layarMenyala(true); setJ({ mulai: Date.now(), jeda: null }) }}>Mulai</Btn></div>
     <Pilih label="Pola siap pakai" value={Object.keys(PRESET).find(k => JSON.stringify(PRESET[k]) === JSON.stringify(s)) ?? ''} on={k => setS(PRESET[k])} opsi={Object.keys(PRESET).map(k => [k, k] as const)} />
     <div className="kotak">{([['kerja', 'Gerak', 5, 600, 5, ' dtk'], ['rehat', 'Istirahat', 0, 300, 5, ' dtk'], ['ronde', 'Ronde', 1, 50, 1, ''], ['set', 'Set', 1, 10, 1, ''], ['antar', 'Jeda antar set', 0, 300, 10, ' dtk'], ['siap', 'Persiapan', 0, 60, 5, ' dtk']] as const).map(([k, l, a, b, c, d]) => <Kolom baris key={k} label={l}><Langkah label={l} value={s[k]} on={v => u({ [k]: v })} min={a} max={b} step={c} akhiran={d} /></Kolom>)}<Saklar label="Aba-aba suara" value={suara} on={setSuara} /></div></>
 }

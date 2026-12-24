@@ -49,7 +49,7 @@ export default function TandaTangan() {
   const p = cap.find(x => x.id === pil)
   return <>
     <div className="aksi kiri" style={{ justifyContent: 'space-between', alignItems: 'center' }}><IkonBtn ikon={CaretLeft} label="Halaman sebelumnya" disabled={no === 1} onClick={() => { setNo(no - 1); setPil(null) }} /><b>Halaman {no} dari {t.view.numPages}</b><IkonBtn ikon={CaretRight} label="Halaman berikutnya" disabled={no === t.view.numPages} onClick={() => { setNo(no + 1); setPil(null) }} /></div>
-    <div className="panggung" style={{ touchAction: pil ? 'none' : 'auto' }}>{c && <div ref={area} data-testid="halaman" style={{ position: 'relative', containerType: 'inline-size' }} onPointerMove={gerak} onPointerUp={() => { seret.current = null }} onPointerDown={e => { if (e.target instanceof HTMLCanvasElement) setPil(null) }}>
+    <div className="panggung" style={{ touchAction: pil ? 'none' : 'auto' }}>{c && <div ref={area} data-testid="halaman" style={{ position: 'relative' }} onPointerMove={gerak} onPointerUp={() => { seret.current = null }} onPointerDown={e => { if (e.target instanceof HTMLCanvasElement) setPil(null) }}>
       <Kanvas c={c} />
       {cap.filter(q => q.hlm === no).map(q => <div key={q.id} style={{ position: 'absolute', left: q.x * 100 + '%', top: q.y * 100 + '%', width: q.w * 100 + '%', outline: q.id === pil ? '2px solid #1d4f9e' : '1px dashed #1d4f9e88', touchAction: 'none', cursor: 'move' }}
         onPointerDown={e => { e.stopPropagation(); area.current!.setPointerCapture(e.pointerId); const r = area.current!.getBoundingClientRect(); setPil(q.id); seret.current = { id: q.id, dx: (e.clientX - r.left) / r.width - q.x, dy: (e.clientY - r.top) / r.height - q.y, mode: 'geser' } }}>

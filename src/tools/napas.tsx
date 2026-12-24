@@ -5,7 +5,7 @@ import { durasi } from '../lib/format'
 import { bip, audioCtx } from '../lib/audio'
 import { getar, layarMenyala } from '../lib/notif'
 
-const POLA = { koheren: ['Teratur', [5.5, 0, 5.5, 0], 'Menenangkan detak jantung. Cocok kapan saja.'], '478': ['4-7-8', [4, 7, 8, 0], 'Untuk menjelang tidur.'], kotak: ['Kotak', [4, 4, 4, 4], 'Untuk fokus sebelum rapat atau ujian.'], desah: ['Desah', [3, 1, 6, 0], 'Tarik dua kali lewat hidung, buang panjang. Cepat meredakan tegang.'] } as const
+const POLA = { koheren: ['Teratur', [5.5, 0, 5.5, 0], 'Menenangkan detak jantung. Cocok kapan saja.'], n478: ['4-7-8', [4, 7, 8, 0], 'Untuk menjelang tidur.'], kotak: ['Kotak', [4, 4, 4, 4], 'Untuk fokus sebelum rapat atau ujian.'], desah: ['Desah', [3, 1, 6, 0], 'Tarik dua kali lewat hidung, buang panjang. Cepat meredakan tegang.'] } as const
 const KATA = ['Tarik', 'Tahan', 'Buang', 'Tahan']
 export default function Napas() {
   const [p, setP] = useStored<keyof typeof POLA>('napas', 'koheren'), [mnt, setMnt] = useStored('napas-menit', 3), [bunyi, setBunyi] = useState(false), [mulai, setMulai] = useState<number | null>(null), [, tik] = useState(0), dulu = useRef(-1), f = POLA[p][1], siklus = f.reduce<number>((a, b) => a + b, 0)

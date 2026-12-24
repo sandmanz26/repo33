@@ -1,5 +1,5 @@
 import { createStore, entries, set as idbSet, del as idbDel, clear as idbClear, setMany } from 'idb-keyval'
-import { useCallback, useSyncExternalStore } from 'react'
+import { useCallback, useState, useSyncExternalStore } from 'react'
 
 /* Semua data pengguna hidup di IndexedDB perangkat. Saat aplikasi dibuka, isinya dimuat ke memori
    supaya layar tidak pernah berkedip menunggu data. */
@@ -35,7 +35,9 @@ export function delVal(k: string) {
   if (db) idbDel(k, db).catch(() => {})
 }
 
-export function useStored<T>(k: string, def: T): [T, (v: T | ((old: T) => T)) => void] {
+export function useStored<T>(k: string, awal: T): [T, (v: T | ((old: T) => T)) => void] {
+  // Nilai bawaan dibekukan: objek baru di tiap render akan memicu ulang semua efek yang bergantung padanya.
+  const [def] = useState(awal)
   const val = useSyncExternalStore(
     useCallback(cb => {
       if (!subs.has(k)) subs.set(k, new Set())

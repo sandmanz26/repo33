@@ -3,6 +3,8 @@ const SHELL = "__SHELL__"
 const ENGINES = "__ENGINES__"
 const SHELL_CACHE = 'laci-shell-' + VERSION
 const ENGINE_CACHE = 'laci-engine-1'
+// Banyak server mengirim Vary: Origin. Tanpa ignoreVary, skrip yang sudah tersimpan dianggap tidak cocok dan layar jadi kosong saat offline.
+const COCOK = { ignoreSearch: true, ignoreVary: true }
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -25,9 +27,9 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return
   const engine = /\/(vendor|models)\//.test(url.pathname)
   e.respondWith((async () => {
-    const hit = await caches.match(e.request, { ignoreSearch: true })
+    const hit = await caches.match(e.request, COCOK)
     if (hit) return hit
-    if (e.request.mode === 'navigate') return (await caches.match('./')) ?? fetch(e.request)
+    if (e.request.mode === 'navigate') return (await caches.match('./', COCOK)) ?? fetch(e.request)
     const res = await fetch(e.request)
     if (engine && res.ok && res.status === 200) (await caches.open(ENGINE_CACHE)).put(e.request, res.clone())
     return res
@@ -43,7 +45,7 @@ self.addEventListener('message', e => {
     let done = 0
     try {
       for (const u of ENGINES) {
-        if (!(await c.match(u))) await c.add(u)
+        if (!(await c.match(u, COCOK))) await c.add(u)
         port.postMessage({ done: ++done, total: ENGINES.length })
       }
     } catch (err) { port.postMessage({ error: String(err) }) }

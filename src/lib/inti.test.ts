@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { csv, geser, parseTabel, rp, selisih, tambahBulan, terbilang, ymd } from './format'
+import { bergembok, bukaGembok, gembok } from './gembok'
 import { base32, buatSandi, buka, kunci, parseOtpauth, saltBaru, totp, turunkan } from './crypto'
 import { rekor, rentetan, siklus, type Kebiasaan } from './diri'
 import { cariTepi, homografi, type Sudut } from './scan'
@@ -27,6 +28,9 @@ describe('kripto', () => {
     await expect(buka(e, await turunkan('salah', s, 1000))).rejects.toThrow(); await expect(buka({ ...e, ct: (e.ct[0] === 'A' ? 'B' : 'A') + e.ct.slice(1) }, k)).rejects.toThrow()
   })
   it('sandi buatan memuat semua jenis karakter', () => { for (let i = 0; i < 300; i++) { const s = buatSandi(8, { besar: true, angka: true, simbol: true }); expect(s).toHaveLength(8); expect(s).toMatch(/[a-z]/); expect(s).toMatch(/[A-Z]/); expect(s).toMatch(/\d/); expect(s).toMatch(/[^a-zA-Z\d]/) } })
+})
+describe('gembok berkas', () => {
+  it('nama dan isi kembali utuh, sandi salah dan kepala yang diubah ditolak', async () => { const d = crypto.getRandomValues(new Uint8Array(50_000)), g = await gembok(new File([d], 'foto é.jpg'), 'sandi123', 1000); expect(await bergembok(g)).toBe(true); expect(await bergembok(new Blob(['LACI']))).toBe(false); const r = await bukaGembok(g, 'sandi123'); expect(r.name).toBe('foto é.jpg'); expect([...r.data]).toEqual([...d]); await expect(bukaGembok(g, 'sandi124')).rejects.toThrow(/salah/); const u = new Uint8Array(await g.arrayBuffer()); u[12] ^= 1; await expect(bukaGembok(new Blob([u]), 'sandi123')).rejects.toThrow() })
 })
 describe('kebiasaan dan siklus', () => {
   const k: Kebiasaan = { id: 'k', nama: '', hari: [1, 2, 3, 4, 5], target: 1, satuan: '', mulai: '2026-01-01' }, L = (...t: string[]) => ({ k: Object.fromEntries(t.map(x => [x, 1])) })
