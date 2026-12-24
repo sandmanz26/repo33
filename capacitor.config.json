@@ -1,0 +1,8 @@
+{
+  "appId": "id.laci.app",
+  "appName": "Laci",
+  "webDir": "dist",
+  "backgroundColor": "#e6e8e9",
+  "android": { "allowMixedContent": false },
+  "plugins": { "LocalNotifications": { "smallIcon": "ic_stat_laci" } }
+}

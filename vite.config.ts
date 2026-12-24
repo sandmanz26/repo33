@@ -9,6 +9,8 @@ function offline(): Plugin {
   return {
     name: 'laci-offline',
     apply: 'build',
+    // onnxruntime ikut membawa salinan WASM 15 MB, padahal yang dipakai adalah yang di vendor/ort.
+    generateBundle(_, bundle) { for (const n of Object.keys(bundle)) if (/ort-wasm.*\.wasm$/.test(n)) delete bundle[n] },
     closeBundle() {
       const dist = join(import.meta.dirname, 'dist')
       const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap(e => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)]))

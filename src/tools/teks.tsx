@@ -14,7 +14,7 @@ export default function FotoTeks() {
   const baca = (fs: File[]) => k.jalan('Menyiapkan mesin baca', async maju => {
     const { createWorker } = await import('tesseract.js'), v = new URL('./vendor/ocr/', document.baseURI).href, out: string[] = [], cf: number[] = []
     let i = 0, n = 1
-    const w = await createWorker(bhs.split('+'), 1, { workerPath: v + 'worker.min.js', corePath: v + 'core.wasm.js', langPath: v.slice(0, -1), gzip: true, logger: m => { if (m.status === 'recognizing text') maju((i + m.progress) / n, 'Membaca tulisan') } })
+    const w = await createWorker(bhs.split('+'), 1, { workerPath: v + 'worker.min.js', corePath: v + 'core.wasm.js', langPath: v.slice(0, -1), gzip: false, logger: m => { if (m.status === 'recognizing text') maju((i + m.progress) / n, 'Membaca tulisan') } })
     try {
       const gbr: (() => Promise<HTMLCanvasElement>)[] = []
       for (const f of fs) if (jenis(f) === 'pdf') { const t = await bukaPdf(f); for (let p = 1; p <= t.view.numPages; p++) gbr.push(() => gambarHalaman(t.view, p, 1700)) } else gbr.push(() => muatGambar(f, 2600))
