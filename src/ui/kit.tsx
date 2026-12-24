@@ -38,8 +38,9 @@ export function Langkah({ value, on, min = 0, max = 999, step = 1, akhiran = '',
     <button type="button" aria-label={`Tambah ${label}`} disabled={value >= max} onClick={e => { e.preventDefault(); jepit(value + step) }}><Plus weight="bold" /></button>
   </span>
 }
-export function Pilih<T extends string | number>({ opsi, value, on, label }: { opsi: readonly (readonly [T, ReactNode])[]; value: T; on: (v: T) => void; label: string }) {
-  return <div className={'pilih' + (opsi.length > 3 ? ' banyak' : '')} role="radiogroup" aria-label={label}>{opsi.map(([v, t]) => <button type="button" role="radio" aria-checked={v === value} key={v} onClick={() => on(v)}>{t}</button>)}</div>
+export function Pilih<T extends string | number>({ opsi, value, on, label, berjudul }: { opsi: readonly (readonly [T, ReactNode])[]; value: T; on: (v: T) => void; label: string; /** Judul sudah tertulis di atasnya. */ berjudul?: boolean }) {
+  const isi = <div className={'pilih' + (opsi.length > 3 ? ' banyak' : '')} role="radiogroup" aria-label={label}>{opsi.map(([v, t]) => <button type="button" role="radio" aria-checked={v === value} key={v} onClick={() => on(v)}>{t}</button>)}</div>
+  return berjudul ? isi : <div className="kolom"><span className="lbl" aria-hidden>{label}</span>{isi}</div>
 }
 export function Saklar({ label, hint, value, on }: { label: string; hint?: string; value: boolean; on: (v: boolean) => void }) {
   return <label className="saklar"><span><b>{label}</b>{hint && <small>{hint}</small>}</span><input type="checkbox" role="switch" checked={value} onChange={e => on(e.target.checked)} /></label>
@@ -56,7 +57,7 @@ export function Catatan({ children, awas }: { children: ReactNode; awas?: boolea
 
 export function Lembar({ buka, tutup, judul, children }: { buka: boolean; tutup: () => void; judul: string; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null), id = useId()
-  useEffect(() => { const d = ref.current; if (buka && d && !d.open) d.showModal(); if (!buka && d?.open) d.close() }, [buka])
+  useEffect(() => { const d = ref.current; if (buka && d && !d.open) d.showModal(); if (!buka && d?.open) d.close(); return () => { if (d?.open) d.close() } }, [buka])
   if (!buka) return null
   return <dialog ref={ref} className="lembar" aria-labelledby={id} onCancel={e => { e.preventDefault(); tutup() }} onClick={e => { if (e.target === ref.current) tutup() }}>
     <div className="lembar-isi"><header><h2 id={id}>{judul}</h2><IkonBtn ikon={X} label="Tutup" onClick={tutup} /></header>{children}</div>
@@ -126,4 +127,5 @@ export function Kanvas({ c, className = '', ...p }: { c: HTMLCanvasElement } & R
 }
 /** Waktu berjalan: tiap digit selebar tetap supaya tidak bergoyang. */
 export const Jam = ({ t }: { t: string }) => <span className="jam" role="timer" aria-label={t}>{[...t].map((c, i) => (/\d/.test(c) ? <i key={i}>{c}</i> : c))}</span>
-export const Angka2 = ({ data }: { data: (readonly [string, ReactNode, string?])[] }) => <dl className="angka">{data.map(([k, v, c]) => <div key={k} className={c}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+/** Angka panjang mendapat baris penuh supaya tidak terpotong di tengah. */
+export const Angka2 = ({ data }: { data: (readonly [string, ReactNode, string?])[] }) => <dl className="angka">{data.map(([k, v, c]) => <div key={k} className={[c, typeof v === 'string' && v.length > 13 ? 'lebar' : ''].join(' ')} style={c === 'besar' && typeof v === 'string' && v.length > 15 ? { '--uk': `${Math.floor(560 / v.length)}px` } as React.CSSProperties : undefined}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>

@@ -6,7 +6,7 @@ import { fromB64 } from '../lib/crypto'
 import { namaDasar, type Berkas } from '../lib/files'
 import { tgl, ymd } from '../lib/format'
 import { uid, useStored } from '../lib/store'
-import { kabar, tanya } from '../ui/dialog'
+import { kabar, tanya, terhapus } from '../ui/dialog'
 
 interface Cap { id: string; hlm: number; x: number; y: number; w: number; png?: string; rasio?: number; teks?: string }
 
@@ -26,12 +26,15 @@ export function PapanTtd({ on }: { on: (png: string, rasio: number) => void }) {
     <div className="aksi"><Btn onClick={() => { garis.current = []; setAda(false); lukis() }}>Ulangi</Btn><Btn jenis="utama" disabled={!ada} onClick={pakai}>Pakai tanda tangan</Btn></div></>
 }
 
+/** Lebar tulisan 12 pt sebagai bagian dari lebar halaman A4. */
+const lebarTeks = (s: string) => { const x = document.createElement('canvas').getContext('2d')!; x.font = '12px Helvetica, Arial, sans-serif'; return Math.min(.9, Math.max(.06, x.measureText(s).width / 595)) }
 export default function TandaTangan() {
   const [t, setT] = useState<Terbuka | null>(null), [no, setNo] = useState(1), [c, setC] = useState<HTMLCanvasElement | null>(null), [cap, setCap] = useState<Cap[]>([]), [pil, setPil] = useState<string | null>(null), [papan, setPapan] = useState(false), [teks, setTeks] = useState<string | null>(null)
   const [ttd, setTtd] = useStored<{ png: string; rasio: number }[]>('ttd', []), [jadi, setJadi] = useState<Berkas[]>([]), k = useKerja(), area = useRef<HTMLDivElement>(null), seret = useRef<{ id: string; dx: number; dy: number; mode: 'geser' | 'ukur' } | null>(null)
   useEffect(() => { if (t) { let ok = true; gambarHalaman(t.view, no, 1100).then(c => ok && setC(c)); return () => { ok = false } } }, [t, no])
   if (!t) return k.bar ?? <AmbilBerkas terima={['pdf']} on={([f]) => k.jalan('Membuka PDF', async () => setT(await bukaPdf(f)))} />
-  const tambah = (p: Partial<Cap>) => { const n: Cap = { id: uid(), hlm: no, x: .55, y: .72, w: .3, ...p }; setCap(o => [...o, n]); setPil(n.id); setJadi([]) }
+  // Benda baru dibuat muat di halaman dan tidak menumpuk di atas yang sudah ada.
+  const tambah = (p: Partial<Cap>) => { const w = Math.min(.9, p.w ?? .3), sama = cap.filter(q => q.hlm === no), n: Cap = { id: uid(), hlm: no, ...p, w, x: Math.max(.02, Math.min(.55, .96 - w)), y: 0 }; let y = .7; while (y > .06 && sama.some(q => Math.abs(q.y - y) < .085)) y -= .09; n.y = y; setCap(o => [...o, n]); setPil(n.id); setJadi([]) }
   const ubah = (id: string, p: Partial<Cap>) => { setCap(o => o.map(x => (x.id === id ? { ...x, ...p } : x))); setJadi([]) }
   const gerak = (e: React.PointerEvent) => { const s = seret.current; if (!s) return; const r = area.current!.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height, q = cap.find(a => a.id === s.id)!; if (s.mode === 'geser') ubah(s.id, { x: Math.min(.98, Math.max(-.02, x - s.dx)), y: Math.min(.98, Math.max(-.01, y - s.dy)) }); else ubah(s.id, { w: Math.min(1, Math.max(.05, x - q.x)) }) }
   const simpan = () => k.jalan('Membubuhkan', async () => {
@@ -57,13 +60,13 @@ export default function TandaTangan() {
         {q.id === pil && <span role="presentation" style={{ position: 'absolute', right: -20, bottom: -20, width: 40, height: 40, display: 'grid', placeItems: 'center', touchAction: 'none' }} onPointerDown={e => { e.stopPropagation(); area.current!.setPointerCapture(e.pointerId); seret.current = { id: q.id, dx: 0, dy: 0, mode: 'ukur' } }}><i style={{ background: '#1d4f9e', color: '#fff', borderRadius: 12, padding: 4, display: 'grid' }}><ArrowsOutCardinal size={16} weight="bold" /></i></span>}
       </div>)}
     </div>}</div>
-    {p && <div className="kotak"><Geser label="Ukuran" value={Math.round(p.w * 100)} min={5} max={100} on={v => ubah(p.id, { w: v / 100 })} tampil={`${Math.round(p.w * 100)}%`} /><div className="aksi kiri"><Btn kecil ikon={Trash} onClick={() => { setCap(o => o.filter(x => x.id !== p.id)); setPil(null) }}>Hapus</Btn>{t.view.numPages > 1 && <Btn kecil onClick={() => { setCap(o => [...o, ...Array.from({ length: t.view.numPages }, (_, i) => i + 1).filter(n => n !== p.hlm).map(n => ({ ...p, id: uid(), hlm: n }))]); kabar('Disalin ke semua halaman') }}>Salin ke semua halaman</Btn>}</div></div>}
+    {p && <div className="kotak"><Geser label="Ukuran" value={Math.round(p.w * 100)} min={5} max={100} on={v => ubah(p.id, { w: v / 100 })} tampil={`${Math.round(p.w * 100)}%`} /><div className="aksi kiri"><Btn kecil ikon={Trash} onClick={() => { const dulu = cap; setCap(o => o.filter(x => x.id !== p.id)); setPil(null); terhapus('Dihapus dari halaman', () => setCap(dulu)) }}>Hapus</Btn>{t.view.numPages > 1 && <Btn kecil onClick={() => { setCap(o => [...o, ...Array.from({ length: t.view.numPages }, (_, i) => i + 1).filter(n => n !== p.hlm).map(n => ({ ...p, id: uid(), hlm: n }))]); kabar('Disalin ke semua halaman') }}>Salin ke semua halaman</Btn>}</div></div>}
     <div className="kotak"><h2>Tambahkan</h2>
       {ttd.length > 0 && <div className="aksi kiri">{ttd.map((s, i) => <span key={i} style={{ position: 'relative' }}><button type="button" aria-label={`Pakai tanda tangan ${i + 1}`} onClick={() => tambah(s)} style={{ background: '#fff', borderRadius: 9, border: '1.5px solid var(--garis)', width: 128, height: 64, padding: 6 }}><img src={s.png} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /></button><IkonBtn ikon={Trash} label={`Hapus tanda tangan ${i + 1}`} onClick={async () => { if (await tanya({ judul: 'Hapus tanda tangan ini?', isi: 'PDF yang sudah ditandatangani tidak berubah.', ya: 'Hapus', bahaya: true })) setTtd(o => o.filter((_, j) => j !== i)) }} /></span>)}</div>}
-      <div className="aksi kiri"><Btn kecil ikon={PencilSimple} onClick={() => setPapan(true)}>Tanda tangan baru</Btn><Btn kecil onClick={() => setTeks('')}>Teks</Btn><Btn kecil onClick={() => tambah({ teks: tgl(ymd(), { day: 'numeric', month: 'long', year: 'numeric' }), w: .25 })}>Tanggal hari ini</Btn></div></div>
+      <div className="aksi kiri"><Btn kecil ikon={PencilSimple} onClick={() => setPapan(true)}>Tanda tangan baru</Btn><Btn kecil onClick={() => setTeks('')}>Teks</Btn><Btn kecil onClick={() => tambah({ teks: tgl(ymd(), { day: 'numeric', month: 'long', year: 'numeric' }), w: lebarTeks(tgl(ymd(), { day: 'numeric', month: 'long', year: 'numeric' })) })}>Tanggal hari ini</Btn></div></div>
     {k.bar ?? <Btn jenis="utama" penuh disabled={!cap.length} onClick={simpan}>Simpan PDF</Btn>}
     <Hasil files={jadi} dari="tanda-tangan" />
     <Lembar buka={papan} tutup={() => setPapan(false)} judul="Tanda tangan"><PapanTtd on={(png, rasio) => { setTtd(o => [...o, { png, rasio }].slice(-4)); tambah({ png, rasio }); setPapan(false) }} /></Lembar>
-    <Lembar buka={teks !== null} tutup={() => setTeks(null)} judul="Tambah teks"><Kolom label="Tulisan"><Teks value={teks ?? ''} on={setTeks} placeholder="Nama terang, jabatan, NIP" autoFocus /></Kolom><Btn jenis="utama" disabled={!teks?.trim()} onClick={() => { tambah({ teks: teks!.trim(), w: Math.min(.8, teks!.trim().length * .016) }); setTeks(null) }}>Tambahkan</Btn></Lembar>
+    <Lembar buka={teks !== null} tutup={() => setTeks(null)} judul="Tambah teks"><Kolom label="Tulisan"><Teks value={teks ?? ''} on={setTeks} placeholder="Nama terang, jabatan, NIP" autoFocus /></Kolom><Btn jenis="utama" disabled={!teks?.trim()} onClick={() => { tambah({ teks: teks!.trim(), w: lebarTeks(teks!.trim()) }); setTeks(null) }}>Tambahkan</Btn></Lembar>
   </>
 }

@@ -80,4 +80,5 @@ export async function zip(files: Berkas[]) {
 /* Berkas hasil satu alat bisa langsung diteruskan ke alat lain tanpa simpan–buka ulang. */
 let titipan: File[] | null = null
 export const titip = (f: Berkas[]) => { titipan = f.map(toFile) }
+export const adaTitipan = () => titipan !== null
 export const ambilTitipan = () => { const t = titipan; titipan = null; return t }

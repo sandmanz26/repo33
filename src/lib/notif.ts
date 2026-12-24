@@ -17,14 +17,27 @@ export async function batalIngatkan(kunci: string) {
   await L.cancel({ notifications: [{ id: idAngka(kunci) }] }).catch(() => {})
 }
 
+/** Pengingat mingguan yang berulang, satu jadwal per hari. */
+export async function ingatkanRutin(kunci: string, title: string, body: string, hari: number[], jam?: string) {
+  if (!native) return false
+  const { LocalNotifications: L } = await import('@capacitor/local-notifications'), id = (h: number) => idAngka(`${kunci}#${h}`)
+  await L.cancel({ notifications: [0, 1, 2, 3, 4, 5, 6].map(h => ({ id: id(h) })) }).catch(() => {})
+  if (!jam || !hari.length) return true
+  if ((await L.requestPermissions()).display !== 'granted') return false
+  const [hour, minute] = jam.split(':').map(Number)
+  await L.schedule({ notifications: hari.map(h => ({ id: id(h), title, body, schedule: { on: { weekday: h + 1, hour, minute }, allowWhileIdle: true } })) })
+  return true
+}
+
 const esc = (s: string) => s.replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n')
-export function ics(ev: { uid: string; judul: string; tgl: string; ulang?: string; ket?: string; ingatHari?: number }[]) {
+export function ics(ev: { uid: string; judul: string; tgl: string; ulang?: string; ket?: string; ingatHari?: number; jam?: string }[]) {
   const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Laci//ID', 'CALSCALE:GREGORIAN']
   for (const e of ev) {
     const d = e.tgl.replaceAll('-', '')
-    l.push('BEGIN:VEVENT', `UID:${e.uid}@laci`, `DTSTAMP:${d}T000000Z`, `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${esc(e.judul)}`)
+    l.push('BEGIN:VEVENT', `UID:${e.uid}@laci`, `DTSTAMP:${d}T000000Z`, e.jam ? `DTSTART:${d}T${e.jam.replace(':', '')}00` : `DTSTART;VALUE=DATE:${d}`, `SUMMARY:${esc(e.judul)}`)
     if (e.ket) l.push(`DESCRIPTION:${esc(e.ket)}`)
     if (e.ulang) l.push(`RRULE:${e.ulang}`)
+    if (e.jam) l.push('DURATION:PT10M', 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(e.judul)}`, 'TRIGGER:PT0S', 'END:VALARM')
     if (e.ingatHari) l.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${esc(e.judul)}`, `TRIGGER:-P${e.ingatHari}D`, 'END:VALARM')
     l.push('END:VEVENT')
   }

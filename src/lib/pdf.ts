@@ -3,6 +3,7 @@ import { PDFArray, PDFDocument, PDFName, PDFNumber, PDFRawStream, StandardFonts,
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { kanvas, keBlob, muatGambar, ubahUkuran, ctx2d } from './image'
 import { jenis } from './files'
+import type { Kata } from './ocr'
 import { mintaTeks } from '../ui/dialog'
 
 export { PDFDocument, StandardFonts, rgb }
@@ -43,12 +44,26 @@ export async function gambarHalaman(d: PDFDocumentProxy, no: number, lebar: numb
   return c
 }
 
+/** Teks tak terlihat di atas gambar pindaian, supaya PDF bisa dicari dan disalin. letak = kotak gambar di halaman. */
+export function lapisTeks(p: PDFPage, f: PDFFont, kata: Kata[], letak: { x: number; y: number; w: number; h: number }) {
+  for (const k of kata) {
+    const s = bersihTeks(k.t, f); if (!s) continue
+    const size = Math.max(2, Math.min(k.h * letak.h * .85, (k.w * letak.w) / Math.max(.1, f.widthOfTextAtSize(s, 1))))
+    p.drawText(s + ' ', { x: letak.x + k.x * letak.w, y: letak.y + letak.h - (k.y + k.h * .8) * letak.h, size, font: f, opacity: 0 })
+  }
+}
+/** Kartu seukuran KTP (85,6 × 54 mm) depan dan belakang di satu lembar A4, siap cetak ukuran asli. */
+export async function halamanKartu(d: PDFDocument, cs: HTMLCanvasElement[]) {
+  const mm = 72 / 25.4, W = 85.6 * mm, H = 53.98 * mm, p = d.addPage(A4)
+  for (const [i, c] of cs.entries()) { const img = await d.embedJpg(await (await keBlob(c, 'image/jpeg', .9)).arrayBuffer()); p.drawImage(img, { x: (A4[0] - W) / 2, y: A4[1] - 60 * mm / 2 - (i + 1) * H - i * 12 * mm, width: W, height: H }) }
+}
 /** Menempelkan satu gambar jadi satu halaman PDF. */
-export async function halamanGambar(d: PDFDocument, c: HTMLCanvasElement, o: { ukuran: 'a4' | 'pas'; tepi?: number; q?: number }) {
+export async function halamanGambar(d: PDFDocument, c: HTMLCanvasElement, o: { ukuran: 'a4' | 'pas'; tepi?: number; q?: number; kata?: Kata[]; font?: PDFFont }) {
   const img = await d.embedJpg(await (await keBlob(c, 'image/jpeg', o.q ?? .85)).arrayBuffer()), m = o.tepi ?? 0
   if (o.ukuran === 'pas') { const s = 595.28 / Math.min(c.width, c.height), p = d.addPage([c.width * s + 2 * m, c.height * s + 2 * m]); p.drawImage(img, { x: m, y: m, width: c.width * s, height: c.height * s }); return p }
   const [w, h] = c.width > c.height ? [A4[1], A4[0]] : A4, s = Math.min((w - 2 * m) / c.width, (h - 2 * m) / c.height), p = d.addPage([w, h])
-  p.drawImage(img, { x: (w - c.width * s) / 2, y: (h - c.height * s) / 2, width: c.width * s, height: c.height * s })
+  const letak = { x: (w - c.width * s) / 2, y: (h - c.height * s) / 2, w: c.width * s, h: c.height * s }
+  p.drawImage(img, { x: letak.x, y: letak.y, width: letak.w, height: letak.h }); if (o.kata && o.font) lapisTeks(p, o.font, o.kata, letak)
   return p
 }
 
@@ -108,9 +123,13 @@ export async function kompresPdf(t: Terbuka, o: { tingkat?: number; target?: num
 /* ---------- Penulis dokumen (invoice, CV, surat) ---------- */
 const GANTI: Record<string, string> = { '−': '-', '→': '->', '\u00a0': ' ', '\u2009': ' ', '\u202f': ' ', '✓': 'v', '≤': '<=', '≥': '>=', '\t': '    ' }
 /** Font bawaan PDF hanya mengenal huruf Latin. Karakter lain diganti, bukan membuat aplikasi berhenti. */
+const hilang = new Set<string>()
+/** Karakter yang tidak bisa dicetak sejak dokumen terakhir dimulai, supaya pengguna diberi tahu. */
+export const karakterHilang = () => [...hilang].join(' ')
+export const catatanHilang = () => (hilang.size ? `Karakter ini tidak bisa dicetak dan dilewati: ${karakterHilang()}` : '')
 export function bersihTeks(s: string, f: PDFFont) {
   const cs = new Set(f.getCharacterSet())
-  return [...s.normalize('NFC')].map(c => (c === '\n' || cs.has(c.codePointAt(0)!) ? c : GANTI[c] ?? (() => { const b = c.normalize('NFD')[0]; return cs.has(b.codePointAt(0)!) ? b : '' })())).join('')
+  return [...s.normalize('NFC')].map(c => (c === '\n' || cs.has(c.codePointAt(0)!) ? c : GANTI[c] ?? (() => { const b = c.normalize('NFD')[0]; if (cs.has(b.codePointAt(0)!)) return b; if (!/[\u200b-\u200f\ufe0f\u2060\u00ad]/.test(c)) hilang.add(c); return '' })())).join('')
 }
 export function bungkus(s: string, f: PDFFont, size: number, w: number): string[] {
   const out: string[] = []
@@ -129,7 +148,7 @@ export interface Gaya { size?: number; f?: PDFFont; x?: number; w?: number; lh?:
 export class Penulis {
   page!: PDFPage; y = 0
   constructor(public d: PDFDocument, public reg: PDFFont, public bold: PDFFont, public miring: PDFFont, public m = 56, public size: [number, number] = A4) { this.baru() }
-  static async buat(serif = false, m = 56) { const d = await PDFDocument.create(), F = StandardFonts; return new Penulis(d, await d.embedFont(serif ? F.TimesRoman : F.Helvetica), await d.embedFont(serif ? F.TimesRomanBold : F.HelveticaBold), await d.embedFont(serif ? F.TimesRomanItalic : F.HelveticaOblique), m) }
+  static async buat(serif = false, m = 56) { hilang.clear(); const d = await PDFDocument.create(), F = StandardFonts; return new Penulis(d, await d.embedFont(serif ? F.TimesRoman : F.Helvetica), await d.embedFont(serif ? F.TimesRomanBold : F.HelveticaBold), await d.embedFont(serif ? F.TimesRomanItalic : F.HelveticaOblique), m) }
   get lebar() { return this.size[0] - 2 * this.m }
   baru() { this.page = this.d.addPage(this.size); this.y = this.size[1] - this.m }
   butuh(h: number) { if (this.y - h < this.m) { this.baru(); return true } return false }

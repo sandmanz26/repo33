@@ -4,7 +4,7 @@ import { AmbilBerkas, Btn, Hasil, IkonBtn, Kanvas, Kolom, Teks, useKerja } from 
 import { bukaPdf, gambarHalaman, jadiPdf, muatPdf, PDFDocument, type Terbuka } from '../lib/pdf'
 import { namaDasar, type Berkas } from '../lib/files'
 import { putar } from '../lib/image'
-import { kabar } from '../ui/dialog'
+import { kabar, terhapus } from '../ui/dialog'
 
 interface Hlm { no: number; rot: number; c: HTMLCanvasElement }
 /** "1-3, 7, 10-" → [1,2,3,7,10,11,…] */
@@ -29,7 +29,7 @@ export default function AturHalaman() {
       <div className="jala">{h.map((x, i) => <button type="button" key={x.no} className="hlm" aria-pressed={pil.has(x.no)} aria-label={`Halaman ${x.no}`} onClick={() => setPil(s => { const n = new Set(s); n.has(x.no) ? n.delete(x.no) : n.add(x.no); return n })}><Kanvas c={putar(x.c, x.rot)} /><span>{i + 1}{x.no !== i + 1 && ` (asal ${x.no})`}</span>{pil.has(x.no) && <span className="cek"><Check size={16} weight="bold" /></span>}</button>)}</div></div>
     <div className="alat-bawah">
       {ada && <div className="aksi kiri"><IkonBtn ikon={ArrowLeft} label="Geser ke depan" onClick={() => tukar(-1)} /><IkonBtn ikon={ArrowRight} label="Geser ke belakang" onClick={() => tukar(1)} /><IkonBtn ikon={ArrowClockwise} label="Putar" onClick={() => ubah(o => o.map(x => (pil.has(x.no) ? { ...x, rot: (x.rot + 1) % 4 } : x)))} />
-        <IkonBtn ikon={Trash} label="Hapus halaman terpilih" onClick={() => { if (pilih.length === h.length) return kabar('Minimal satu halaman harus tersisa.', true); ubah(o => o.filter(x => !pil.has(x.no))); setPil(new Set()) }} /><Btn kecil onClick={() => setPil(new Set())}>Batal pilih</Btn></div>}
+        <IkonBtn ikon={Trash} label="Hapus halaman terpilih" onClick={() => { if (pilih.length === h.length) return kabar('Minimal satu halaman harus tersisa.', true); const dulu = h; ubah(o => o.filter(x => !pil.has(x.no))); setPil(new Set()); terhapus(`${pilih.length} halaman dihapus`, () => ubah(() => dulu)) }} /><Btn kecil onClick={() => setPil(new Set())}>Batal pilih</Btn></div>}
       {k.bar ?? <div className="aksi">{ada && <Btn jenis="utama" onClick={() => k.jalan('Mengambil halaman', async () => setJadi([{ name: `${dasar}-hal-${pilih.map(x => x.no).slice(0, 6).join('_')}.pdf`, blob: await susun(pilih) }]))}>Ambil {pilih.length} halaman</Btn>}
         <Btn jenis={ada ? '' : 'utama'} onClick={() => k.jalan('Menyimpan susunan', async () => setJadi([{ name: `${dasar}-diatur.pdf`, blob: await susun(h) }]))}>Simpan susunan</Btn>
         {!ada && h.length > 1 && <Btn onClick={() => k.jalan('Memisah tiap halaman', async maju => { const o: Berkas[] = []; for (const [i, x] of h.entries()) { o.push({ name: `${dasar}-${String(i + 1).padStart(2, '0')}.pdf`, blob: await susun([x]) }); maju((i + 1) / h.length) } setJadi(o) })}>Pisah semua</Btn>}</div>}

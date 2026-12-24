@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowClockwise, ArrowDown, ArrowUp, Trash } from '@phosphor-icons/react'
-import { AmbilBerkas, Btn, Catatan, Hasil, IkonBtn, Kanvas, Pilih, Teks, Kolom, useKerja } from '../ui/kit'
-import { muatGambar, putar, ubahUkuran } from '../lib/image'
+import { AmbilBerkas, Btn, Catatan, Hasil, Kanvas, Langkah, Pilih, Saklar, Teks, Kolom, useKerja } from '../ui/kit'
+import { miringkan, muatGambar, putar, ubahUkuran } from '../lib/image'
 import { deteksi, filter, luruskan, SUDUT_AWAL, type Filter, type Sudut } from '../lib/scan'
-import { halamanGambar, jadiPdf, PDFDocument } from '../lib/pdf'
+import { halamanGambar, halamanKartu, jadiPdf, PDFDocument, StandardFonts } from '../lib/pdf'
 import { jadiBerkas } from '../lib/image'
 import type { Berkas } from '../lib/files'
 import { stamp } from '../lib/format'
 import { uid } from '../lib/store'
+import { mesinBaca } from '../lib/ocr'
+import { terhapus } from '../ui/dialog'
 
-interface Hlm { id: string; asli: HTMLCanvasElement; sudut: Sudut; ketemu: boolean; filter: Filter; rot: number; jadi: HTMLCanvasElement }
-const proses = (h: Omit<Hlm, 'jadi'>): Hlm => ({ ...h, jadi: putar(filter(luruskan(h.asli, h.sudut), h.filter), h.rot) })
+interface Hlm { id: string; asli: HTMLCanvasElement; sudut: Sudut; ketemu: boolean; filter: Filter; rot: number; miring: number; jadi: HTMLCanvasElement }
+const proses = (h: Omit<Hlm, 'jadi'>): Hlm => ({ ...h, jadi: miringkan(putar(filter(luruskan(h.asli, h.sudut), h.filter), h.rot), h.miring) })
 const FILTER = [['cerah', 'Bersih'], ['hp', 'Hitam putih'], ['abu', 'Abu-abu'], ['asli', 'Asli']] as const
 
 /** Empat sudut yang bisa digeser, dengan kaca pembesar supaya ujung kertas tidak tertutup jari. */
@@ -30,17 +32,21 @@ function AturSudut({ h, on }: { h: Hlm; on: (s: Sudut) => void }) {
 }
 
 export default function Pindai() {
-  const [hlm, setHlm] = useState<Hlm[]>([]), [kini, setKini] = useState<string | null>(null), [nama, setNama] = useState('Pindaian ' + stamp().slice(0, 8)), [jadi, setJadi] = useState<Berkas[]>([]), k = useKerja()
+  const [hlm, setHlm] = useState<Hlm[]>([]), [kini, setKini] = useState<string | null>(null), [nama, setNama] = useState('Pindaian ' + stamp().slice(0, 8)), [jadi, setJadi] = useState<Berkas[]>([]), [kartu, setKartu] = useState(false), [ocr, setOcr] = useState(false), k = useKerja()
   const h = hlm.find(x => x.id === kini)
   const tambah = (fs: File[]) => k.jalan('Mencari tepi kertas', async maju => {
-    for (const [i, f] of fs.entries()) { const asli = await muatGambar(f, 3000), s = deteksi(asli), n = proses({ id: uid(), asli, sudut: s ?? SUDUT_AWAL, ketemu: !!s, filter: 'cerah', rot: 0 }); setHlm(o => [...o, n]); setKini(n.id); maju((i + 1) / fs.length); await new Promise(r => setTimeout(r)) }
+    for (const [i, f] of fs.entries()) { const asli = await muatGambar(f, 3000), s = deteksi(asli), n = proses({ id: uid(), asli, sudut: s ?? SUDUT_AWAL, ketemu: !!s, filter: 'cerah', rot: 0, miring: 0 }); setHlm(o => [...o, n]); setKini(n.id); maju((i + 1) / fs.length); await new Promise(r => setTimeout(r)) }
     setJadi([])
   })
   const ubah = (p: Partial<Hlm>) => k.jalan('Merapikan halaman', async () => { setHlm(o => o.map(x => (x.id === kini ? proses({ ...x, ...p }) : x))); setJadi([]) })
   const pindah = (d: number) => setHlm(o => { const i = o.findIndex(x => x.id === kini), j = i + d; if (j < 0 || j >= o.length) return o; const n = [...o];[n[i], n[j]] = [n[j], n[i]]; return n })
   const buat = (sbg: 'pdf' | 'jpg') => k.jalan('Menyusun berkas', async maju => {
     if (sbg === 'jpg') { const r: Berkas[] = []; for (const [i, x] of hlm.entries()) r.push(await jadiBerkas(x.jadi, nama, hlm.length > 1 ? `-${i + 1}` : '')); setJadi(r); return }
-    const d = await PDFDocument.create(); for (const [i, x] of hlm.entries()) { await halamanGambar(d, x.jadi, { ukuran: 'a4', tepi: 0, q: .82 }); maju((i + 1) / hlm.length) }
+    const d = await PDFDocument.create()
+    if (kartu) { const cs = hlm.map(x => (x.jadi.height > x.jadi.width ? putar(x.jadi, 1) : x.jadi)); for (let i = 0; i < cs.length; i += 2) await halamanKartu(d, cs.slice(i, i + 2)) } else {
+      const font = await d.embedFont(StandardFonts.Helvetica); let i = 0; const m = ocr ? await mesinBaca('ind+eng', p => maju((i + p) / hlm.length, 'Membaca tulisan')) : null
+      try { for (; i < hlm.length; i++) { const c = hlm[i].jadi; await halamanGambar(d, c, { ukuran: 'a4', tepi: 0, q: .82, font, kata: m ? (await m.baca(c, true)).kata : undefined }); maju((i + 1) / hlm.length) } } finally { await m?.tutup() }
+    }
     setJadi([{ name: (nama || 'Pindaian') + '.pdf', blob: await jadiPdf(d) }])
   })
   if (!hlm.length) return <>{k.bar ?? <AmbilBerkas terima={['gambar']} banyak kamera on={tambah} label="Pilih foto dokumen" />}<Catatan>Letakkan kertas di atas alas yang warnanya lebih gelap. Tepinya akan ketemu sendiri, dan bayangan dihapus otomatis.</Catatan></>
@@ -52,8 +58,10 @@ export default function Pindai() {
       <AturSudut key={h.id} h={h} on={s => ubah({ sudut: s, ketemu: true })} />
       <Pilih label="Tampilan" opsi={FILTER} value={h.filter} on={f => ubah({ filter: f })} />
       <div className="panggung"><Kanvas c={h.jadi} /></div>
-      <div className="aksi kiri"><IkonBtn ikon={ArrowClockwise} label="Putar" onClick={() => ubah({ rot: h.rot + 1 })} /><IkonBtn ikon={ArrowUp} label="Majukan halaman" onClick={() => pindah(-1)} /><IkonBtn ikon={ArrowDown} label="Mundurkan halaman" onClick={() => pindah(1)} /><IkonBtn ikon={Trash} label="Hapus halaman" onClick={() => { const n = hlm.filter(x => x.id !== kini); setHlm(n); setKini(n[0]?.id ?? null) }} /></div>
+      <Kolom baris label="Luruskan"><Langkah label="kemiringan" value={h.miring} on={miring => ubah({ miring })} min={-10} max={10} step={.5} akhiran="°" /></Kolom>
+      <div className="aksi kiri"><Btn kecil ikon={ArrowClockwise} onClick={() => ubah({ rot: h.rot + 1 })}>Putar</Btn>{hlm.length > 1 && <><Btn kecil ikon={ArrowUp} disabled={hlm[0].id === kini} onClick={() => pindah(-1)}>Majukan</Btn><Btn kecil ikon={ArrowDown} disabled={hlm.at(-1)!.id === kini} onClick={() => pindah(1)}>Mundurkan</Btn></>}<Btn kecil ikon={Trash} onClick={() => { const dulu = hlm, n = hlm.filter(x => x.id !== kini); setHlm(n); setKini(n[0]?.id ?? null); setJadi([]); terhapus('Halaman dihapus', () => { setHlm(dulu); setKini(kini) }) }}>Hapus</Btn></div>
     </div>}
+    <div className="kotak"><Saklar label="KTP depan dan belakang" hint="Dua foto kartu di satu lembar A4, ukuran cetak asli." value={kartu} on={x => { setKartu(x); setJadi([]) }} />{!kartu && <Saklar label="Teksnya bisa dicari dan disalin" hint="Lebih lama, sekitar beberapa detik per halaman." value={ocr} on={x => { setOcr(x); setJadi([]) }} />}</div>
     <Kolom label="Nama berkas"><Teks value={nama} on={setNama} /></Kolom>
     {k.bar ?? <div className="aksi"><Btn jenis="utama" onClick={() => buat('pdf')}>Jadikan PDF</Btn><Btn onClick={() => buat('jpg')}>Jadikan JPG</Btn></div>}
     <Hasil files={jadi} dari="pindai" />

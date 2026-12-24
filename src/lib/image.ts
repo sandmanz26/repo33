@@ -41,6 +41,17 @@ export function putar(src: HTMLCanvasElement, q: number) {
   return c
 }
 
+/** Putar beberapa derajat; sudut kosongnya diisi putih dan ukurannya tetap. */
+export function miringkan(src: HTMLCanvasElement, d: number) {
+  if (!d) return src
+  const c = kanvas(src.width, src.height), x = ctx2d(c); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high'
+  x.translate(c.width / 2, c.height / 2); x.rotate((d * Math.PI) / 180); x.drawImage(src, -c.width / 2, -c.height / 2); return c
+}
+/** Dimensi tepat: dipotong di tengah, atau dimuat utuh dengan tepi putih. */
+export function pasDimensi(src: HTMLCanvasElement, w: number, h: number, potong: boolean) {
+  const s = (potong ? Math.max : Math.min)(w / src.width, h / src.height), k = ubahUkuran(src, src.width * s, src.height * s), c = kanvas(w, h), x = ctx2d(c)
+  x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.drawImage(k, Math.round((w - k.width) / 2), Math.round((h - k.height) / 2)); return c
+}
 export type Format = 'image/jpeg' | 'image/webp' | 'image/png'
 export const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png' }
 export async function keBlob(c: HTMLCanvasElement, type: Format = 'image/jpeg', q = .9): Promise<Blob> {
@@ -52,7 +63,7 @@ export async function keBlob(c: HTMLCanvasElement, type: Format = 'image/jpeg', 
 }
 
 /** Cari kualitas tertinggi yang muat di target; kalau kualitas minimum pun belum muat, baru dimensinya dikecilkan. */
-export async function keTarget(c: HTMLCanvasElement, type: Format, max: number): Promise<{ blob: Blob; w: number; h: number; q: number; pas: boolean }> {
+export async function keTarget(c: HTMLCanvasElement, type: Format, max: number, kunciDimensi = false): Promise<{ blob: Blob; w: number; h: number; q: number; pas: boolean }> {
   let cur = c
   for (let i = 0; i < 14; i++) {
     if (type === 'image/png') { const b = await keBlob(cur, type); if (b.size <= max) return { blob: b, w: cur.width, h: cur.height, q: 1, pas: true } }
@@ -67,7 +78,7 @@ export async function keTarget(c: HTMLCanvasElement, type: Format, max: number):
         return { blob: best, w: cur.width, h: cur.height, q: bq, pas: true }
       }
     }
-    if (Math.min(cur.width, cur.height) < 60) break
+    if (kunciDimensi || Math.min(cur.width, cur.height) < 60) break
     cur = ubahUkuran(cur, cur.width * .82, cur.height * .82)
   }
   const blob = await keBlob(cur, type, .25)

@@ -1,6 +1,6 @@
 import { dari, geser, selisih, ymd } from './format'
 
-export interface Kebiasaan { id: string; nama: string; hari: number[]; target: number; satuan: string; mulai: string; arsip?: boolean }
+export interface Kebiasaan { id: string; nama: string; hari: number[]; target: number; satuan: string; mulai: string; arsip?: boolean; /** HH:MM */ jam?: string }
 /** log[id][tanggal] = jumlah */
 export type Log = Record<string, Record<string, number>>
 export const selesai = (k: Kebiasaan, log: Log, t: string) => (log[k.id]?.[t] ?? 0) >= k.target

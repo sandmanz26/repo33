@@ -98,9 +98,39 @@ import { dari, geser, tambahBulan, ymd } from './format'
 export type Siklus = 'minggu' | 'bulan' | '3bulan' | 'tahun'
 export interface Langganan { id: string; nama: string; harga: number; siklus: Siklus; mulai: string; aktif: boolean; coba?: boolean }
 export const perBulan = (l: Pick<Langganan, 'harga' | 'siklus'>) => l.harga * { minggu: 52 / 12, bulan: 1, '3bulan': 1 / 3, tahun: 1 / 12 }[l.siklus]
+/** Masa coba punya satu tanggal habis dan tidak berulang; langganan biasa berulang. */
+export const jatuhTempo = (l: Pick<Langganan, 'siklus' | 'mulai' | 'coba'>, hari = ymd()) => (l.coba ? l.mulai : tagihanBerikut(l, hari))
 export function tagihanBerikut(l: Pick<Langganan, 'siklus' | 'mulai'>, hari = ymd()) {
   if (l.mulai >= hari) return l.mulai
   if (l.siklus === 'minggu') { const n = Math.ceil((dari(hari).getTime() - dari(l.mulai).getTime()) / 6048e5 - 1e-3); let t = geser(l.mulai, n * 7); while (t < hari) t = geser(t, 7); return t }
   const step = { bulan: 1, '3bulan': 3, tahun: 12 }[l.siklus], hr = dari(l.mulai).getDate()
   for (let i = 1; ; i++) { const t = tambahBulan(l.mulai, i * step, hr); if (t >= hari) return t }
+}
+
+/* ---------- Catatan keuangan ---------- */
+export interface Trx { id: string; t: 'keluar' | 'masuk' | 'pindah'; n: number; kat: string; ket: string; tgl: string; /** dompet */ d?: string; /** dompet tujuan, khusus pindah */ ke?: string }
+export interface Dompet { nama: string; awal: number }
+export interface Rutin { id: string; t: 'keluar' | 'masuk'; n: number; kat: string; ket: string; d?: string; hari: number; /** tanggal terakhir yang sudah dicatat */ terakhir: string }
+/** Jatah hari ini dari kategori yang punya anggaran: sisa sampai kemarin dibagi sisa hari, dikurangi belanja hari ini.
+    Pengeluaran tanpa anggaran tidak ikut mengurangi, karena memang tidak pernah direncanakan di situ. */
+export function jatahHarian(trx: Trx[], batas: Record<string, number>, hari = ymd()) {
+  const bln = hari.slice(0, 7), d = dari(hari), sisaHari = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1
+  const kat = Object.keys(batas).filter(k => batas[k] > 0), pakai = (k: string, f: (t: string) => boolean) => trx.reduce((a, x) => (x.t === 'keluar' && x.kat === k && x.tgl.startsWith(bln) && f(x.tgl) ? a + x.n : a), 0)
+  const awal = kat.reduce((a, k) => a + Math.max(0, batas[k] - pakai(k, t => t < hari)), 0), hariIni = kat.reduce((a, k) => a + pakai(k, t => t === hari), 0), jatah = Math.floor(awal / sisaHari)
+  return { jatah, terpakai: hariIni, sisa: Math.max(0, jatah - hariIni), lewat: Math.max(0, hariIni - jatah) }
+}
+export function saldoDompet(ds: Dompet[], trx: Trx[]) {
+  const s: Record<string, number> = Object.fromEntries(ds.map(d => [d.nama, d.awal]))
+  for (const x of trx) { if (x.d !== undefined && x.d in s) s[x.d] += x.t === 'masuk' ? x.n : -x.n; if (x.t === 'pindah' && x.ke !== undefined && x.ke in s) s[x.ke] += x.n }
+  return s
+}
+/** Transaksi rutin yang sudah waktunya dicatat, termasuk bulan-bulan yang terlewat selama aplikasi tidak dibuka. */
+export function catatRutin(rs: Rutin[], hari = ymd()): { trx: Omit<Trx, 'id'>[]; rutin: Rutin[] } {
+  const trx: Omit<Trx, 'id'>[] = []
+  const rutin = rs.map(r => {
+    let akhir = r.terakhir
+    for (let i = 0; i < 36; i++) { const t = tambahBulan(akhir, 1, r.hari); if (t > hari) break; trx.push({ t: r.t, n: r.n, kat: r.kat, ket: r.ket, d: r.d, tgl: t }); akhir = t }
+    return akhir === r.terakhir ? r : { ...r, terakhir: akhir }
+  })
+  return { trx, rutin }
 }
