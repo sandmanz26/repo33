@@ -53,7 +53,7 @@ img, canvas, video { max-width: 100%; display: block }
   background-repeat: no-repeat }
 .panel { min-height: 118px; padding: 14px; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; text-align: left; line-height: 1.15;
   background-image: linear-gradient(rgb(255 255 255 / .1), transparent 30%, rgb(0 0 0 / .07)) }
-.panel b { padding-right: 26px; font-size: 21px; font-weight: 750; letter-spacing: -.02em } .panel small { font-size: 14px; margin-top: 4px; line-height: 1.25 }
+.panel b { padding-right: 26px; font-size: 20px; font-weight: 750; letter-spacing: -.02em } .panel small { font-size: 14px; margin-top: 4px; line-height: 1.25 }
 .panel .kenop { position: absolute; top: 13px; right: 13px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff, #c5cbce 45%, #7f888d); box-shadow: 0 2px 3px rgb(0 0 0 / .35); transition: transform .22s }
 .panel .kenop::after { content: ''; position: absolute; left: 10px; top: 5px; width: 2px; height: 12px; background: #4b5357; border-radius: 1px }
 .panel[aria-expanded='true'] { background-image: linear-gradient(rgb(0 0 0 / .3), rgb(0 0 0 / .14)) } .panel[aria-expanded='true'] .kenop { transform: rotate(90deg) }
