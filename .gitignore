@@ -1,0 +1,11 @@
+node_modules
+dist
+public/vendor
+*.log
+.DS_Store
+e2e/out
+android/app/build
+android/.gradle
+android/build
+android/local.properties
+android/app/src/main/assets/public

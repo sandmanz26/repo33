@@ -1,0 +1,10 @@
+{
+  "name": "Laci: 42 alat tanpa langganan", "short_name": "Laci", "lang": "id", "start_url": "./", "scope": "./", "display": "standalone",
+  "orientation": "portrait", "background_color": "#e6e8e9", "theme_color": "#e6e8e9",
+  "description": "42 alat yang biasanya berbayar. Semua diproses di perangkatmu.",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

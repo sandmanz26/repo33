@@ -1,0 +1,31 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { LockKey } from '@phosphor-icons/react'
+import { Btn, Catatan, Kolom, Teks, useKerja } from './kit'
+import { delVal, getVal, setVal, useStored } from '../lib/store'
+import { buka, kunci, saltBaru, turunkan, fromB64, type Otp, type Sandi } from '../lib/crypto'
+import { mintaTeks, tanya } from './dialog'
+
+export interface Rahasia { id: string; nama: string; akun: string; sandi: string; situs: string; catatan: string; ubah: number }
+export interface IsiBrankas { rahasia: Rahasia[]; otp: Otp[] }
+/* Kunci hanya hidup di memori. Layar tertutup lebih dari satu menit = terkunci lagi. */
+let kini: { key: CryptoKey; salt: Uint8Array; isi: IsiBrankas } | null = null, antre: Promise<unknown> = Promise.resolve(), pergiSejak = 0
+const dengar = new Set<() => void>(), siar = () => dengar.forEach(f => f())
+export const kunciSekarang = () => { kini = null; siar() }
+document.addEventListener('visibilitychange', () => { if (document.hidden) pergiSejak = Date.now(); else if (kini && Date.now() - pergiSejak > 60_000) kunciSekarang() })
+function tulis(isi: IsiBrankas) { if (!kini) return; kini = { ...kini, isi }; siar(); const { key, salt } = kini; antre = antre.then(async () => setVal('brankas', await kunci(isi, key, salt))) }
+
+export function Gerbang({ children }: { children: (isi: IsiBrankas, set: (f: (o: IsiBrankas) => IsiBrankas) => void) => ReactNode }) {
+  const [ada] = useStored<Sandi | null>('brankas', null), [, tik] = useState(0), [a, setA] = useState(''), [b, setB] = useState(''), [salah, setSalah] = useState(''), k = useKerja()
+  useEffect(() => { const f = () => tik(x => x + 1); dengar.add(f); return () => void dengar.delete(f) }, [])
+  if (kini) return <>{children(kini.isi, f => tulis(f(kini!.isi)))}<div className="aksi"><Btn ikon={LockKey} onClick={kunciSekarang}>Kunci sekarang</Btn><Btn onClick={async () => { const s = await mintaTeks({ judul: 'Kata sandi utama baru', isi: 'Minimal 8 karakter. Yang lama langsung tidak berlaku.', rahasia: true, ya: 'Ganti' }); if (s === null) return; if (s.length < 8) return void setSalah('Minimal 8 karakter.'); const u = await mintaTeks({ judul: 'Ulangi kata sandi baru', rahasia: true, ya: 'Ganti' }); if (u !== s) return void setSalah('Keduanya tidak sama. Kata sandi lama masih berlaku.'); setSalah(''); const salt = saltBaru(); kini = { ...kini!, key: await turunkan(s, salt), salt }; tulis(kini.isi) }}>Ganti kata sandi utama</Btn></div>{salah && <Catatan awas>{salah}</Catatan>}</>
+  const masuk = () => k.jalan(ada ? 'Membuka brankas' : 'Membuat brankas', async () => {
+    setSalah('')
+    if (!ada) { if (a !== b) return setSalah('Kedua kata sandi tidak sama.'); const salt = saltBaru(), key = await turunkan(a, salt); kini = { key, salt, isi: { rahasia: [], otp: [] } }; tulis(kini.isi) }
+    else { const s = getVal<Sandi>('brankas', ada), salt = fromB64(s.salt), key = await turunkan(a, salt, s.iter); try { kini = { key, salt, isi: await buka<IsiBrankas>(s, key) } } catch { return setSalah('Kata sandi salah.') } }
+    setA(''); setB(''); siar()
+  })
+  return <form className="kotak" onSubmit={e => { e.preventDefault(); masuk() }}><LockKey size={40} weight="duotone" /><h2>{ada ? 'Brankas terkunci' : 'Buat kata sandi utama'}</h2>
+    {!ada && <p className="redup">Satu kata sandi untuk membuka semua rahasiamu. Kalimat empat atau lima kata lebih kuat dan lebih mudah diingat daripada kata pendek dengan simbol.</p>}
+    <Kolom label="Kata sandi utama"><Teks type="password" value={a} on={setA} autoFocus autoComplete={ada ? 'current-password' : 'new-password'} /></Kolom>{!ada && <Kolom label="Ulangi"><Teks type="password" value={b} on={setB} autoComplete="new-password" /></Kolom>}{salah && <Catatan awas>{salah}</Catatan>}{!ada && <Catatan awas>Kalau lupa, isinya tidak bisa dipulihkan oleh siapa pun, termasuk pembuat aplikasi ini. Tulis di kertas dan simpan di tempat aman.</Catatan>}
+    {k.bar ?? <Btn jenis="utama" type="submit" disabled={ada ? !a : a.length < 8}>{ada ? 'Buka' : 'Buat brankas'}</Btn>}{ada && <Btn jenis="polos" onClick={async () => { if (await tanya({ judul: 'Hapus seluruh isi brankas?', isi: 'Semua kata sandi dan kode verifikasi di dalamnya hilang selamanya. Lakukan hanya kalau kamu sudah pasti lupa kata sandinya.', ya: 'Hapus semuanya', bahaya: true })) { delVal('brankas'); siar() } }}>Lupa kata sandi</Btn>}</form>
+}
