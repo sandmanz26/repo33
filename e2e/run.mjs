@@ -5,7 +5,7 @@ import { preview } from 'vite'
 import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
-import { PDFDocument, PDFName } from '@cantoo/pdf-lib'
+import { PDFDocument, PDFName, StandardFonts } from '@cantoo/pdf-lib'
 import { unzipSync } from 'fflate'
 import { BAHAN, buatBahan } from './bahan.mjs'
 
@@ -39,7 +39,7 @@ class Hp {
 const KB = 1024
 const UJI = {
   // ---------- Dokumen
-  async pindai(h) { await h.ambil('kertas.jpg'); await h.p.getByLabel('Teksnya bisa dicari').check(); await h.klik('Jadikan PDF'); const f = await h.unduh(), d = await PDFDocument.load(f.buf); sama(d.getPageCount(), 1); cek(f.buf.length < 900 * KB, 'PDF terlalu besar'); await h.klik('Jadikan JPG'); await h.p.waitForFunction(() => /JPG|jpg/.test(document.querySelector('[data-testid=hasil]')?.textContent ?? '')); const g = await h.gambar((await h.unduh()).buf, [[.03, .5], [.97, .97]]); cek(g.px.every(x => x[0] > 235), 'Bayangan dan meja belum hilang: ' + JSON.stringify(g)); cek(Math.abs(g.w / g.h - 975 / 1385) < .06, 'Perbandingan kertas meleset ' + g.w / g.h); await h.p.goto(h.url + '#/laci'); await h.ada('Dokumen'); await h.buka('pindai'); await h.ada('Melanjutkan yang tadi.'); await h.t('Halaman 1').waitFor() },
+  async pindai(h) { await h.ambil('kertas.jpg'); await h.p.getByLabel('Teksnya bisa dicari').check(); await h.klik('Jadikan PDF'); const f = await h.unduh(), d = await PDFDocument.load(f.buf); sama(d.getPageCount(), 1); cek(f.buf.length < 900 * KB, 'PDF terlalu besar'); await h.klik('Jadikan JPG'); await h.p.waitForFunction(() => /JPG|jpg/.test(document.querySelector('[data-testid=hasil]')?.textContent ?? '')); const g = await h.gambar((await h.unduh()).buf, [[.03, .5], [.97, .97]]); cek(g.px.every(x => x[0] > 235), 'Bayangan dan meja belum hilang: ' + JSON.stringify(g)); cek(Math.abs(g.w / g.h - 975 / 1385) < .06, 'Perbandingan kertas meleset ' + g.w / g.h); await h.p.goto(h.url + '#/laci'); await h.p.getByLabel('Cari alat').waitFor(); await h.buka('pindai'); await h.ada('Melanjutkan yang tadi.'); await h.t('Halaman 1').waitFor() },
   async gabung(h) { await h.ambil('lima.pdf', 'foto.jpg'); await h.klik('Gabungkan 2 berkas'); const t = await teksPdf((await h.unduh()).buf); sama(t.length, 6); sama(t[0], 'Halaman uji 1') },
   async atur(h) { await h.ambil('lima.pdf'); await h.isi('Pilih lewat nomor', '2-3'); await h.klik('Pilih'); await h.klik('Hapus halaman terpilih'); await h.klik('Halaman 5'); await h.klik('Putar'); await h.klik('Geser ke depan'); await h.klik('Simpan susunan'); const { buf } = await h.unduh(); sama(await teksPdf(buf), ['Halaman uji 1', 'Halaman uji 5', 'Halaman uji 4']); sama((await PDFDocument.load(buf)).getPage(1).getRotation().angle, 90, 'putaran') },
   async 'kompres-pdf'(h) { await h.ambil('berat.pdf'); await h.opsi('≤ 500 KB'); await h.klik('Kompres'); const { buf } = await h.unduh(); cek(buf.length <= 500 * KB, 'Masih ' + buf.length); sama((await PDFDocument.load(buf)).getPageCount(), 3) },
@@ -87,6 +87,65 @@ const UJI = {
   async 'kunci-berkas'(h) { await h.ambil('teks.png'); await h.isi('Kata sandi', 'sandi-berkas'); await h.isi('Ulangi', 'sandi-berkas'); await h.klik('Gembok'); const f = await h.unduh(); sama(f.nama, 'teks.png.kunci'); await h.klik('Berkas lain'); await h.p.getByTestId('berkas').first().setInputFiles({ name: f.nama, mimeType: '', buffer: f.buf }); await h.isi('Kata sandi', 'salah'); await h.klik('Buka gembok'); await h.ada(/Kata sandi salah/); await h.isi('Kata sandi', 'sandi-berkas'); await h.klik('Buka gembok'); const r = await h.unduh(); sama(r.nama, 'teks.png'); cek(r.buf.equals(readFileSync(b('teks.png'))), 'Isi berubah') },
   async brankas(h) { await h.brankas(); await h.klik('Tambah'); await h.isi('Nama', 'Gmail'); await h.klik('Buatkan kata sandi kuat'); await h.klik('Pakai'); await h.kirim(); await h.ada('Gmail'); await h.p.waitForTimeout(200); const mentah = await h.p.evaluate(() => new Promise(r => { const o = indexedDB.open('laci'); o.onsuccess = () => { const q = o.result.transaction('kv').objectStore('kv').getAll(); q.onsuccess = () => r(JSON.stringify(q.result)) } })); cek(!mentah.includes('Gmail'), 'Isi brankas tersimpan tanpa enkripsi'); await h.p.reload(); await h.ada('Brankas terkunci'); await h.brankas('salah semua'); await h.ada('Kata sandi salah.'); await h.brankas(); await h.ada('Gmail') },
   async otp(h) { await h.brankas(); await h.klik('Tambah akun'); await h.t('Ketik kunci manual').click({ timeout: 1500 }).catch(() => {}); /* kamera palsu bisa lebih dulu membaca QR lain, lalu formulir manual terbuka sendiri */ await h.isi('Layanan', 'GitHub'); await h.isi('Kunci rahasia', 'GEZD GNBV GY3T QOJQ GEZD GNBV GY3T QOJQ'); await h.kirim(); await h.p.waitForFunction(() => /^\d{3} \d{3}$/.test(document.querySelector('[data-testid=otp]')?.textContent.trim() ?? '')) },
+  // ---------- Bug yang pernah terjadi (docs/ROAST.md)
+  async '_brankas-terkunci-saat-ganti-sandi'(h) {
+    await h.buka('brankas'); await h.brankas(); await h.klik('Tambah'); await h.isi('Nama', 'Gmail'); await h.kirim(); await h.ada('Gmail')
+    await h.klik('Ganti kata sandi utama'); await h.p.locator('dialog input').fill('sandi yang baru'); await h.klik('Ganti')
+    const pergi = (tutup, maju) => h.p.evaluate(([t, m]) => { const n = Date.now; if (m) Date.now = () => n() + m; Object.defineProperty(document, 'hidden', { value: t, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) }, [tutup, maju])
+    await pergi(true, 0); await pergi(false, 120_000); await h.p.locator('dialog input').fill('sandi yang baru'); await h.klik('Ganti'); await h.ada(/keburu terkunci/)
+    await h.p.reload(); await h.brankas(); await h.ada('Gmail')
+  },
+  async '_dua-tab'(h) {
+    await h.buka('keuangan'); const p2 = await h.p.context().newPage(), g = new Hp(p2, h.url); await g.buka('keuangan'); await g.t('Catat').waitFor()
+    for (const [x, k] of [[h, 'dari tab A'], [g, 'dari tab B']]) { await x.klik('Catat'); await x.isi('Jumlah', '1000'); await x.isi('Keterangan', k); await x.kirim(); await h.ada(k); await g.ada(k) }
+    await h.p.reload(); await h.ada('dari tab A'); await h.ada('dari tab B')
+  },
+  async '_penyimpanan-penuh'(h) {
+    await h.buka('keuangan'); await h.t('Catat').waitFor(); await h.p.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('penuh', 'QuotaExceededError') } })
+    await h.klik('Catat'); await h.isi('Jumlah', '1000'); await h.kirim(); await h.ada(/TIDAK tersimpan/)
+  },
+  async '_pulih-gagal-data-lama-utuh'(h) {
+    await h.buka('gaji'); await h.isi('Gaji pokok sebulan', '7654321'); await h.p.goto(h.url + '#/atur'); await h.klik('Buat cadangan'); await h.p.locator('dialog input').fill('cadangan1'); await h.kirim(); const { buf } = await h.unduh()
+    await h.p.evaluate(() => { IDBObjectStore.prototype.put = () => { throw new DOMException('penuh', 'QuotaExceededError') } })
+    await h.p.getByTestId('pulihkan').setInputFiles({ name: 'c.laci', mimeType: 'application/octet-stream', buffer: buf }); await h.p.locator('dialog input').fill('cadangan1'); await h.klik('Buka'); await h.klik('Ganti'); await h.p.waitForTimeout(400)
+    await h.p.reload(); await h.buka('gaji'); sama(await h.kolom('Gaji pokok sebulan').inputValue(), '7.654.321')
+  },
+  async '_urungkan'(h) {
+    const tambah = async n => { await h.klik('Tambah langganan'); await h.isi('Nama', n); await h.isi('Harga', '50000'); await h.kirim(); await h.ada(n) }
+    await h.buka('langganan'); await tambah('Netflix'); await h.klik(/^Netflix/); await h.klik('Hapus'); await tambah('Spotify'); await h.klik('Urungkan'); await h.ada('Netflix'); await h.ada('Spotify')
+  },
+  async '_pdf-bersandi'(h) {
+    const polos = async () => { const d = await PDFDocument.create(); d.addPage().drawText('Isi asli', { x: 50, y: 700, font: await d.embedFont(StandardFonts.Helvetica) }); return d }
+    const kunci = async s => { const d = await polos(); d.encrypt({ userPassword: s, ownerPassword: 'pemilik', permissions: { copying: false } }); return { name: 'k.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await d.save({ useObjectStreams: false })) } }
+    await h.buka('gabung'); await h.id('berkas').first().setInputFiles([await kunci(''), { ...await kunci(''), name: 'l.pdf' }]); await h.klik('Gabungkan 2 berkas'); sama(await teksPdf((await h.unduh()).buf), ['Isi asli', 'Isi asli'], 'sandi pemilik')
+    await h.buka('cap-pdf'); await h.id('berkas').first().setInputFiles(await kunci('abcd')); await h.p.locator('dialog input').fill('abcd'); await h.klik('Buka'); await h.klik('Terapkan ke 1 halaman'); const { buf } = await h.unduh()
+    await teksPdf(buf).then(() => cek(false, 'Kunci lepas diam-diam'), e => cek(e.name === 'PasswordException', String(e))); const t = (await teksPdf(buf, 'abcd'))[0]; cek(t.includes('Isi asli') && t.includes('RAHASIA'), t)
+  },
+  async '_pdf-foto-berputar'(h) {
+    // JPEG ber-EXIF orientasi 6 di dalam PDF: pembaca PDF mengabaikan EXIF, jadi hasil kompres tidak boleh ikut memutarnya.
+    const jpg = Buffer.from(await h.p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 1600; c.height = 1200; const x = c.getContext('2d'); for (let i = 0; i < 4000; i++) { x.fillStyle = `hsl(${i * 7} 30% ${70 + i % 20}%)`; x.fillRect((i * 37) % 1600, (i * 91) % 1200, 60, 60) } x.fillStyle = '#f00'; x.fillRect(0, 0, 800, 600); const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 1)); return [...new Uint8Array(await b.arrayBuffer())] }))
+    const exif = Buffer.from([0xff, 0xe1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]), d = await PDFDocument.create(), im = await d.embedJpg(Buffer.concat([jpg.subarray(0, 2), exif, jpg.subarray(2)]))
+    d.addPage([800, 600]).drawImage(im, { x: 0, y: 0, width: 800, height: 600 }); await h.buka('kompres-pdf'); await h.id('berkas').first().setInputFiles({ name: 'p.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await d.save()) }); await h.klik('Kompres'); const { buf } = await h.unduh()
+    await h.buka('pdf-gambar'); await h.id('berkas').first().setInputFiles({ name: 'h.pdf', mimeType: 'application/pdf', buffer: buf }); await h.klik('Ubah jadi gambar'); const g = await h.gambar((await h.unduh()).buf, [[.1, .1], [.1, .9], [.9, .1]]); cek(g.px[0][0] > 200 && g.px[0][1] < 60, 'Merah pindah: ' + g.px); cek(g.px[1][1] > 90 && g.px[2][1] > 90, 'Gambar terputar: ' + g.px)
+  },
+  async '_qr-emoji'(h) { const s = 'Kopi “Senja” – enak 😊 こんにちは'; await h.buka('buat-qr'); await h.opsi('Teks'); await h.isi('Tulisan', s); await h.klik('PNG siap cetak'); const { buf } = await h.unduh(); await h.buka('pindai-qr'); await h.id('berkas').first().setInputFiles({ name: 'q.png', mimeType: 'image/png', buffer: buf }); cek((await h.teks('hasil-qr')).includes(s), await h.teks('hasil-qr')) },
+  async '_sensor-tipis'(h) {
+    const buffer = Buffer.from(await h.p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 1080; c.height = 4000; const x = c.getContext('2d'); x.fillStyle = '#c00'; x.fillRect(0, 0, 1080, 4000); const b = await new Promise(r => c.toBlob(r, 'image/png')); return [...new Uint8Array(await b.arrayBuffer())] }))
+    await h.buka('sensor'); await h.id('berkas').first().setInputFiles({ name: 's.png', mimeType: 'image/png', buffer }); await h.p.getByTestId('sensor').waitFor(); await h.tarik('sensor', [.1, .1], [.9, .104]); await h.klik('Simpan foto'); sama((await h.gambar((await h.unduh()).buf, [[.5, .102]])).px[0].slice(0, 3), [0, 0, 0], 'blok tipis')
+  },
+  async '_mikrofon-mati-saat-keluar'(h) {
+    await h.p.addInitScript(() => { const m = navigator.mediaDevices, g = m.getUserMedia.bind(m); m.getUserMedia = async c => { const s = await g(c); window.aliran = s; await new Promise(r => setTimeout(r, 700)); return s } }); await h.buka('tuner'); await h.p.reload(); await h.klik('Nyalakan mikrofon'); await h.p.waitForFunction(() => window.aliran); await h.p.goto(h.url + '#/laci'); await h.p.waitForTimeout(1000)
+    sama(await h.p.evaluate(() => window.aliran.getTracks().map(t => t.readyState)), ['ended'])
+  },
+  async '_suara-mati-sendiri'(h) {
+    await h.p.addInitScript(() => { const P = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.bunyi = this; return P.call(this) } }); await h.buka('suara-latar'); await h.p.reload(); await h.opsi('15 mnt'); await h.klik('Putar'); await h.t(/^Berhenti/).waitFor({ timeout: 30_000 }); await h.p.goto(h.url + '#/laci'); cek(!await h.p.evaluate(() => window.bunyi.paused), 'Harusnya masih berbunyi')
+    await h.p.evaluate(() => { const n = Date.now; Date.now = () => n() + 16 * 6e4 }); await h.p.waitForFunction(() => window.bunyi.paused, null, { timeout: 5000 })
+  },
+  async '_rekaman-tidak-hilang'(h) { await h.buka('teleprompter'); await h.klik('Tulis naskah pertama'); await h.p.getByLabel('Isi naskah').fill('Halo semua '.repeat(60)); await h.p.getByLabel('Rekam diri sambil membaca').check(); await h.klik('Buka prompter'); await h.klik('Rekam'); await h.p.waitForTimeout(2300); await h.p.goto(h.url + '#/laci'); await h.ada(/Rekaman dihentikan/); await h.buka('teleprompter'); cek((await h.unduh()).buf.length > 5000, 'Rekaman kosong') },
+  async '_ketuk-nama-tidak-mengurangi'(h) { await h.buka('cicilan'); await h.p.goto(h.url + '#/alat/fokus'); const o = h.p.locator('.langkah output').first(), a = await o.innerText(); await h.p.locator('.kolom.sebaris .lbl').first().click(); await o.click(); sama(await o.innerText(), a) },
+  async '_kecil-tidak-dibesarkan'(h) { await h.buka('kompres-foto'); const asal = readFileSync(b('foto.jpg')); await h.ambil('foto.jpg'); await h.opsi('Isi sendiri'); await h.p.locator('main .uang.akhir input').first().fill('20.000'); await h.klik('Kompres foto'); const { buf } = await h.unduh(); cek(buf.length <= asal.length, `Membesar ${asal.length} ke ${buf.length}`) },
+  async '_cv-waktu-panjang'(h) { await h.buka('cv'); await h.isi('Nama lengkap', 'Sri'); await h.klik('Tambah'); await h.p.getByLabel('Jabatan').fill('Staf'); await h.p.getByLabel('Waktu').first().fill('Januari 2020 sampai sekarang '.repeat(6)); await h.klik('Buat PDF'); cek((await teksPdf((await h.unduh()).buf)).join(' ').includes('sampai sekarang'), 'Waktu hilang') },
+  async '_anggaran-sebagian'(h) { await h.buka('keuangan'); await h.klik('Anggaran'); await h.isi('Makan', '1000000'); await h.klik('Selesai'); await h.klik('Catat'); await h.isi('Jumlah', '3000000'); await h.opsi('Tagihan'); await h.kirim(); await h.p.goto(h.url + '#/hari'); await h.ada('Sisa anggaran Rp1.000.000') },
   // ---------- Lintas alat
   async '_cadangan'(h) { await h.buka('gaji'); await h.isi('Gaji pokok sebulan', '7654321'); await h.p.goto(h.url + '#/atur'); await h.klik('Buat cadangan'); await h.p.locator('dialog input').fill('cadangan1'); await h.kirim(); const { buf } = await h.unduh(); cek(!buf.includes('7654321'), 'Cadangan tidak terkunci'); await h.klik('Hapus semua data'); await h.klik('Hapus semuanya'); await h.ada('Semua data dihapus'); await h.p.getByTestId('pulihkan').setInputFiles({ name: 'c.laci', mimeType: '', buffer: buf }); await h.p.locator('dialog input').fill('cadangan1'); await h.kirim(); await h.klik('Ganti'); await h.ada('Data dipulihkan'); await h.buka('gaji'); sama(await h.kolom('Gaji pokok sebulan').inputValue(), '7.654.321') },
   async '_cari-dan-lanjut'(h) { await h.p.goto(h.url); await h.p.getByLabel('Cari alat').fill('200 kb'); await h.klik(/^Kompres foto/); await h.ambil('foto.jpg'); await h.klik('Kompres foto'); await h.p.getByTestId('hasil').waitFor(); await h.klik('Cap KTP'); await h.kolom('Diberikan kepada').waitFor(); await h.p.goBack(); await h.p.goBack(); await h.ada('Dokumen') },

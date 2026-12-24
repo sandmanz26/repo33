@@ -4,6 +4,9 @@ import { catatRutin, jatahHarian, jatuhTempo, saldoDompet, type Trx } from './ua
 import { saring, tidakAda } from '../catalog'
 import { romawi } from '../tools/cap-pdf'
 import { dataSurat, POLA } from '../tools/surat'
+import { bacaAngka, bacaRupiah } from '../ui/kit'
+import { sisipkan } from './store'
+import { ulangan } from '../tools/langganan'
 import { hitungInv } from '../tools/invoice'
 
 /* Setiap uji di sini berasal dari temuan roast yang nyata (docs/ROAST.md), supaya tidak terulang. */
@@ -26,6 +29,12 @@ describe('pencarian memakai bahasa sehari-hari', () => {
   it('utang juga menemukan surat perjanjian', () => expect(saring('utang').map(a => a.id)).toContain('surat'))
   it('terus terang soal yang tidak ada', () => { expect(tidakAda('pdf ke word')).toMatch(/belum bisa/); expect(tidakAda('password')).toBeUndefined() })
   it('kata asing tidak menghasilkan apa pun', () => expect(saring('zzqx')).toHaveLength(0))
+})
+describe('masukan angka', () => {
+  it.each([['1.500.000,00', 1500000], ['1,500,000.00', 1500000], ['Rp 25.000', 25000], ['1.50', 150], ['', 0]] as const)('rupiah %s', (a, b) => expect(bacaRupiah(a)).toBe(b))
+  it('ribuan dan desimal', () => { expect(bacaAngka('1.500', true)).toBe(1500); expect(bacaAngka('1,5', true)).toBe(1.5); expect(bacaAngka('6.125')).toBe(6.125) })
+  it('urungkan tidak membuang butir yang lebih baru', () => { expect(sisipkan([{ id: 'baru' }], { id: 'lama' }, 0)).toEqual([{ id: 'lama' }, { id: 'baru' }]); expect(sisipkan([{ id: 'lama' }], { id: 'lama' }, 0)).toHaveLength(1) })
+  it('tagihan tanggal 31 tidak melompati bulan pendek', () => { expect(ulangan('bulan', '2026-01-31')).toBe('FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1'); expect(ulangan('bulan', '2026-01-10')).toBe('FREQ=MONTHLY') })
 })
 describe('dokumen', () => {
   it('romawi', () => expect([1, 4, 9, 14, 40, 99].map(romawi)).toEqual(['i', 'iv', 'ix', 'xiv', 'xl', 'xcix']))

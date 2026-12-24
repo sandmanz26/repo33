@@ -53,7 +53,7 @@ npm test
 npm run build && npm run e2e
 ```
 
-`npm test` memeriksa hitungan: pajak, KPR, patungan, enkripsi, kode TOTP (vektor RFC 6238), siklus, deteksi kertas dan nada. `npm run e2e` menjalankan ke-42 alat dengan berkas nyata di Chromium, membuka hasilnya lagi untuk diperiksa, dan gagal kalau ada satu pun permintaan ke luar aplikasi.
+`npm test` memeriksa hitungan: pajak, KPR, patungan, enkripsi, kode TOTP (vektor RFC 6238), siklus, deteksi kertas dan nada. `npm run e2e` menjalankan 42 alat dan 16 skenario bug yang pernah terjadi dengan berkas nyata di Chromium, membuka hasilnya lagi untuk diperiksa, dan gagal kalau ada satu pun permintaan ke luar aplikasi.
 
 ## Susunan
 

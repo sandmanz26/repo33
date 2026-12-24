@@ -18,10 +18,14 @@ export const namaDasar = (n: string) => n.replace(/\.[^.]+$/, '').slice(0, 80) |
 const aman = (n: string) => n.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, '-').trim() || 'berkas'
 
 /** Berkas besar ditulis bertahap: satu string base64 utuh untuk video 200 MB akan membuat WebView kehabisan memori. */
-async function tulisNative(b: Berkas, dir: 'CACHE' | 'DOCUMENTS') {
+async function tulisNative(b: Berkas, dir: 'CACHE' | 'DOCUMENTS', dipakai = new Set<string>()) {
   const { Filesystem, Directory } = await import('@capacitor/filesystem')
   const directory = dir === 'CACHE' ? Directory.Cache : Directory.Documents
-  const path = (dir === 'CACHE' ? 'bagikan/' : 'Laci/') + aman(b.name)
+  // Nama yang sudah ada diberi nomor, bukan ditimpa.
+  const pangkal = dir === 'CACHE' ? 'bagikan/' : 'Laci/', nama = aman(b.name), ada = (path: string) => (dir === 'CACHE' ? Promise.resolve(false) : Filesystem.stat({ path, directory }).then(() => true, () => false))
+  let path = pangkal + nama
+  for (let i = 2; dipakai.has(path) || await ada(path); i++) path = pangkal + nama.replace(/(\.[^.]+)?$/, ` (${i})$1`)
+  dipakai.add(path)
   const STEP = 3 * 512 * 1024
   const b64 = (blob: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] ?? ''); r.onerror = () => no(r.error); r.readAsDataURL(blob) })
   await Filesystem.writeFile({ path, directory, data: await b64(b.blob.slice(0, STEP)), recursive: true })
@@ -41,7 +45,7 @@ function unduh(b: Berkas) {
 
 export async function simpan(files: Berkas[]): Promise<string> {
   if (native) {
-    for (const f of files) await tulisNative(f, 'DOCUMENTS')
+    const d = new Set<string>(); for (const f of files) await tulisNative(f, 'DOCUMENTS', d)
     return `Tersimpan di Dokumen/Laci (${bytes(files.reduce((a, f) => a + f.blob.size, 0))})`
   }
   if (files.length > 1) { unduh({ name: 'laci.zip', blob: await zip(files) }); return 'Diunduh sebagai laci.zip' }
@@ -55,8 +59,8 @@ export const bisaBagikan = (files: Berkas[]) => native || !!navigator.canShare?.
 export async function bagikan(files: Berkas[]) {
   if (native) {
     const { Share } = await import('@capacitor/share')
-    const uris: string[] = []
-    for (const f of files) uris.push(await tulisNative(f, 'CACHE'))
+    const uris: string[] = [], d = new Set<string>()
+    for (const f of files) uris.push(await tulisNative(f, 'CACHE', d))
     await Share.share({ files: uris }).catch(() => {})
     return
   }

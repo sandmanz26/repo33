@@ -4,6 +4,7 @@ import { AmbilBerkas, Btn, Hasil, IkonBtn, Kolom, Teks, useKerja } from '../ui/k
 import { gabungkan } from '../lib/pdf'
 import { jenis, type Berkas } from '../lib/files'
 import { bytes } from '../lib/format'
+import { kabar } from '../ui/dialog'
 
 export default function Gabung() {
   const [fs, setFs] = useState<File[]>([]), [nama, setNama] = useState('Gabungan'), [jadi, setJadi] = useState<Berkas[]>([]), k = useKerja()
@@ -15,7 +16,7 @@ export default function Gabung() {
       <IkonBtn ikon={ArrowUp} label="Naikkan" disabled={!i} onClick={() => tukar(i, i - 1)} /><IkonBtn ikon={ArrowDown} label="Turunkan" disabled={i === fs.length - 1} onClick={() => tukar(i, i + 1)} /><IkonBtn ikon={X} label={`Keluarkan ${f.name}`} onClick={() => set(o => o.filter((_, x) => x !== i))} /></li>)}</ul>
       <AmbilBerkas ringkas banyak terima={['pdf', 'gambar']} on={f => set(o => [...o, ...f])} label="Tambah berkas" /></div>
     <Kolom label="Nama berkas"><Teks value={nama} on={setNama} /></Kolom>
-    {k.bar ?? <Btn jenis="utama" penuh onClick={() => k.jalan('Menggabungkan', async maju => setJadi([{ name: (nama || 'Gabungan') + '.pdf', blob: await gabungkan(fs, maju) }]))}>{fs.length > 1 ? `Gabungkan ${fs.length} berkas` : 'Jadikan PDF'}</Btn>}
+    {k.bar ?? <Btn jenis="utama" penuh onClick={() => k.jalan('Menggabungkan', async maju => setJadi([{ name: (nama || 'Gabungan') + '.pdf', blob: await gabungkan(fs, maju, n => kabar(`${n} tadinya bersandi. Hasil gabungan ini tidak terkunci.`, true)) }]))}>{fs.length > 1 ? `Gabungkan ${fs.length} berkas` : 'Jadikan PDF'}</Btn>}
     <Hasil files={jadi} dari="gabung" />
   </>
 }

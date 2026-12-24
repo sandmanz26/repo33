@@ -85,6 +85,13 @@ export async function keTarget(c: HTMLCanvasElement, type: Format, max: number, 
   return { blob, w: cur.width, h: cur.height, q: .25, pas: blob.size <= max }
 }
 
+/** Menulis kepadatan cetak di kepala JFIF, supaya “cetak ukuran asli” benar-benar sesuai milimeternya. */
+export async function denganDpi(b: Blob, dpi = 300) {
+  const a = new Uint8Array(await b.arrayBuffer())
+  if (a[2] !== 0xff || a[3] !== 0xe0 || a[6] !== 0x4a) return b
+  a[13] = 1; a[14] = a[16] = dpi >> 8; a[15] = a[17] = dpi & 255
+  return new Blob([a], { type: b.type })
+}
 export const jadiBerkas = async (c: HTMLCanvasElement, asal: string, akhiran: string, type: Format = 'image/jpeg', q = .92): Promise<Berkas> =>
   ({ name: `${namaDasar(asal)}${akhiran}.${EXT[type]}`, blob: await keBlob(c, type, q) })
 

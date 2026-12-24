@@ -49,4 +49,4 @@ Alat yang dipakai harian bertemu di **Hari ini**, supaya aplikasi punya alasan d
 1. Uji di 5 sampai 10 HP Android nyata, terutama RAM 3 sampai 4 GB: video panjang, PDF 100 halaman, hapus latar.
 2. Buka brankas dengan sidik jari.
 3. Terima berkas dari menu Bagikan aplikasi lain.
-4. Pengingat harian untuk Kebiasaan dan Hafalan.
+4. Pengingat harian untuk Kartu hafalan (Kebiasaan sudah punya).

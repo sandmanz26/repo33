@@ -12,8 +12,11 @@ export const A4: [number, number] = [595.28, 841.89]
 async function pdfjs() {
   const m = await import('pdfjs-dist/legacy/build/pdf.min.mjs') as unknown as typeof import('pdfjs-dist')
   m.GlobalWorkerOptions.workerSrc = workerUrl
+  // Satu pekerja dipakai bersama; tanpa ini tiap PDF yang dibuka menyalakan pekerja baru.
+  pekerja ??= new m.PDFWorker()
   return m
 }
+let pekerja: InstanceType<(typeof import('pdfjs-dist'))['PDFWorker']> | undefined
 export class Batal extends Error { constructor() { super('Dibatalkan') } }
 
 export interface Terbuka { bytes: Uint8Array; view: PDFDocumentProxy; sandi?: string; name: string }
@@ -23,7 +26,7 @@ export async function bukaPdf(f: Blob & { name?: string }): Promise<Terbuka> {
   let sandi: string | undefined
   for (;;) {
     try {
-      const view = await lib.getDocument({ data: bytes.slice(), password: sandi, cMapUrl: v + 'cmaps/', cMapPacked: true, standardFontDataUrl: v + 'standard_fonts/', wasmUrl: v + 'wasm/', isEvalSupported: false } as Parameters<typeof lib.getDocument>[0]).promise
+      const view = await lib.getDocument({ worker: pekerja, data: bytes.slice(), password: sandi, cMapUrl: v + 'cmaps/', cMapPacked: true, standardFontDataUrl: v + 'standard_fonts/', wasmUrl: v + 'wasm/', isEvalSupported: false } as Parameters<typeof lib.getDocument>[0]).promise
       return { bytes, view, sandi, name }
     } catch (e) {
       if ((e as Error).name === 'PasswordException') {
@@ -34,9 +37,13 @@ export async function bukaPdf(f: Blob & { name?: string }): Promise<Terbuka> {
     }
   }
 }
-export const muatPdf = (t: Pick<Terbuka, 'bytes' | 'sandi'>) => PDFDocument.load(t.bytes, t.sandi !== undefined ? { password: t.sandi } : { ignoreEncryption: true })
-export const jadiPdf = async (d: PDFDocument) => { d.setProducer('Laci'); return new Blob([(await d.save({ useObjectStreams: true })) as BlobPart], { type: 'application/pdf' }) }
+export const muatPdf = (t: Pick<Terbuka, 'bytes' | 'sandi'>) => // Sandi kosong membuka PDF yang hanya membatasi cetak atau salin. Mengabaikan enkripsinya akan menghasilkan halaman kosong.
+  PDFDocument.load(t.bytes, { password: t.sandi ?? '' })
+/** asal: kalau PDF asalnya bersandi, hasilnya dikunci lagi dengan sandi yang sama. */
+export const jadiPdf = async (d: PDFDocument, asal?: Pick<Terbuka, 'sandi'>) => { d.setProducer('Laci'); if (asal?.sandi) d.encrypt({ userPassword: asal.sandi, ownerPassword: asal.sandi }); return new Blob([(await d.save({ useObjectStreams: !asal?.sandi })) as BlobPart], { type: 'application/pdf' }) }
 
+export const SANDI_SAMA = 'Hasilnya tetap terkunci dengan kata sandi yang sama seperti berkas asalnya.'
+export const tutupPdf = (t: Terbuka) => t.view.loadingTask.destroy().catch(() => {})
 export async function gambarHalaman(d: PDFDocumentProxy, no: number, lebar: number, rot = 0): Promise<HTMLCanvasElement> {
   const p = await d.getPage(no), r = (p.rotate + rot) % 360, v1 = p.getViewport({ scale: 1, rotation: r }), s = Math.min(lebar / v1.width, Math.sqrt(16e6 / (v1.width * v1.height))), v = p.getViewport({ scale: s, rotation: r }), c = kanvas(v.width, v.height)
   await p.render({ canvas: c, viewport: v, background: '#fff' } as Parameters<typeof p.render>[0]).promise
@@ -67,10 +74,10 @@ export async function halamanGambar(d: PDFDocument, c: HTMLCanvasElement, o: { u
   return p
 }
 
-export async function gabungkan(files: File[], maju?: (p: number) => void) {
+export async function gabungkan(files: File[], maju?: (p: number) => void, terbuka?: (nama: string) => void) {
   const out = await PDFDocument.create()
   for (const [i, f] of files.entries()) {
-    if (jenis(f) === 'pdf') { const s = await muatPdf(await bukaPdf(f)); for (const p of await out.copyPages(s, s.getPageIndices())) out.addPage(p) }
+    if (jenis(f) === 'pdf') { const t = await bukaPdf(f), s = await muatPdf(t); if (t.sandi) terbuka?.(t.name); for (const p of await out.copyPages(s, s.getPageIndices())) out.addPage(p); await tutupPdf(t) }
     else await halamanGambar(out, await muatGambar(f, 2400), { ukuran: 'a4', tepi: 0 })
     maju?.((i + 1) / files.length)
   }
@@ -79,6 +86,12 @@ export async function gabungkan(files: File[], maju?: (p: number) => void) {
 
 /* ---------- Kompres ---------- */
 const nama = (o: unknown) => (o instanceof PDFName ? o.asString() : o instanceof PDFArray && o.size() === 1 ? String(o.get(0)) : '')
+/** Pembaca PDF mengabaikan putaran EXIF, sedangkan browser menerapkannya. Segmennya dibuang supaya keduanya sama. */
+function tanpaExif(a: Uint8Array) {
+  const o: Uint8Array[] = [a.subarray(0, 2)]; let i = 2
+  while (i + 4 < a.length && a[i] === 0xff && a[i + 1] !== 0xda) { const n = 2 + (a[i + 2] << 8 | a[i + 3]); if (a[i + 1] !== 0xe1) o.push(a.subarray(i, i + n)); i += n }
+  const r = new Uint8Array(o.reduce((x, y) => x + y.length, 0) + a.length - i); let p = 0; for (const x of [...o, a.subarray(i)]) { r.set(x, p); p += x.length } return r
+}
 async function kecilkanGambar(d: PDFDocument, maks: number, q: number) {
   const c = d.context; let n = 0
   for (const [ref, obj] of c.enumerateIndirectObjects()) {
@@ -88,7 +101,7 @@ async function kecilkanGambar(d: PDFDocument, maks: number, q: number) {
     if (komponen !== 3 && komponen !== 1) continue // CMYK dan warna indeks dibiarkan: browser akan salah menafsirkan warnanya
     if (obj.dict.has(PDFName.of('Decode'))) continue
     try {
-      const b = await createImageBitmap(new Blob([obj.contents as BlobPart], { type: 'image/jpeg' })), k = kanvas(b.width, b.height); ctx2d(k).drawImage(b, 0, 0); b.close()
+      const b = await createImageBitmap(new Blob([tanpaExif(obj.contents) as BlobPart], { type: 'image/jpeg' })), k = kanvas(b.width, b.height); ctx2d(k).drawImage(b, 0, 0); b.close()
       const s = Math.min(1, maks / Math.max(k.width, k.height)), r = s < 1 ? ubahUkuran(k, k.width * s, k.height * s) : k, jpg = new Uint8Array(await (await keBlob(r, 'image/jpeg', q)).arrayBuffer())
       if (jpg.length > obj.contents.length * .92) continue
       const dict = obj.dict.clone(c)
@@ -104,13 +117,13 @@ export async function raster(t: Terbuka, lebar: number, q: number, maju?: (p: nu
     const v = (await t.view.getPage(i)).getViewport({ scale: 1 }), c = await gambarHalaman(t.view, i, lebar), img = await out.embedJpg(await (await keBlob(c, 'image/jpeg', q)).arrayBuffer())
     out.addPage([v.width, v.height]).drawImage(img, { x: 0, y: 0, width: v.width, height: v.height }); maju?.(i / t.view.numPages)
   }
-  return jadiPdf(out)
+  return jadiPdf(out, t)
 }
 export const TINGKAT = [{ maks: 2000, q: .78 }, { maks: 1500, q: .62 }, { maks: 1050, q: .48 }] as const
 /** mode angka: satu tingkat. mode target: naikkan tekanan sampai muat; jadi gambar hanya sebagai jalan terakhir. */
 export async function kompresPdf(t: Terbuka, o: { tingkat?: number; target?: number; bolehRaster?: boolean }, maju?: (p: number) => void): Promise<{ blob: Blob; teksHilang: boolean }> {
   let best = new Blob([t.bytes as BlobPart], { type: 'application/pdf' })
-  const coba = async (i: number) => { const d = await muatPdf(t); await kecilkanGambar(d, TINGKAT[i].maks, TINGKAT[i].q); const b = await jadiPdf(d); if (b.size < best.size) best = b }
+  const coba = async (i: number) => { const d = await muatPdf(t); await kecilkanGambar(d, TINGKAT[i].maks, TINGKAT[i].q); const b = await jadiPdf(d, t); if (b.size < best.size) best = b }
   if (o.target === undefined) { await coba(o.tingkat ?? 1); return { blob: best, teksHilang: false } }
   if (best.size <= o.target) return { blob: best, teksHilang: false }
   for (let i = 0; i < 3; i++) { await coba(i); maju?.((i + 1) / 8); if (best.size <= o.target) return { blob: best, teksHilang: false } }
@@ -132,7 +145,7 @@ export function bersihTeks(s: string, f: PDFFont) {
   return [...s.normalize('NFC')].map(c => (c === '\n' || cs.has(c.codePointAt(0)!) ? c : GANTI[c] ?? (() => { const b = c.normalize('NFD')[0]; if (cs.has(b.codePointAt(0)!)) return b; if (!/[\u200b-\u200f\ufe0f\u2060\u00ad]/.test(c)) hilang.add(c); return '' })())).join('')
 }
 export function bungkus(s: string, f: PDFFont, size: number, w: number): string[] {
-  const out: string[] = []
+  const out: string[] = []; w = Math.max(24, w)
   for (const para of bersihTeks(s, f).split('\n')) {
     let line = ''
     for (let word of para.split(' ')) {

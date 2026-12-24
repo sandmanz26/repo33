@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { isValidElement, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ArrowRight, Check, DownloadSimple, FileAudio, FilePdf, FileText, FilmStrip, Minus, Plus, ShareNetwork, UploadSimple, Warning, X, Info } from '@phosphor-icons/react'
 import { ambilTitipan, bagikan, bisaBagikan, jenis, simpan, titip, type Berkas, type Jenis } from '../lib/files'
 import { bytes, num } from '../lib/format'
@@ -16,19 +16,25 @@ export function IkonBtn({ ikon: I, label, ...p }: { ikon: Ikon; label: string } 
 }
 
 export function Kolom({ label, hint, children, baris }: { label: string; hint?: ReactNode; children: ReactNode; baris?: boolean }) {
-  return <label className={'kolom' + (baris ? ' sebaris' : '')}><span className="lbl">{label}</span>{children}{hint && <span className="hint">{hint}</span>}</label>
+  // <label> meneruskan ketukan ke tombol pertama di dalamnya. Untuk tombol − dan + itu berarti mengetuk nama mengurangi nilainya.
+  const T = isValidElement(children) && (children.type === Langkah || children.type === Pilih) ? 'div' : 'label'
+  return <T className={'kolom' + (baris ? ' sebaris' : '')}><span className="lbl">{label}</span>{children}{hint && <span className="hint">{hint}</span>}</T>
 }
 export const Teks = ({ on, ...p }: { on: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange'>) => <input className="isian" autoComplete="off" {...p} onChange={e => on(e.target.value)} />
 export const Area = ({ on, ...p }: { on: (v: string) => void } & Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange'>) => <textarea className="isian" rows={4} {...p} onChange={e => on(e.target.value)} />
+/** Menerima tempelan "1.500.000,00" dan "1,500,000.00": sennya dibuang, bukan dianggap ratusan. */
+export const bacaRupiah = (s: string) => Math.min(1e13, Number(s.trim().replace(/,\d{1,2}$/, '').replace(/(,\d{3})\.\d{1,2}$/, '$1').replace(/\D/g, '')) || 0)
+/** ribuan: "1.500" berarti seribu lima ratus (jumlah barang, piksel), bukan satu setengah. */
+export const bacaAngka = (s: string, ribuan = false) => Number((ribuan && /^\d{1,3}(\.\d{3})+(,\d*)?$/.test(s) ? s.replaceAll('.', '') : s).replace(',', '.'))
 /** Input rupiah: titik ribuan muncul saat mengetik, nilai yang disimpan tetap angka. */
 export function Uang({ value, on, awalan = 'Rp', ...p }: { value: number; on: (v: number) => void; awalan?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>) {
-  return <span className="uang"><i>{awalan}</i><input className="isian" inputMode="numeric" autoComplete="off" placeholder="0" {...p} value={value ? num(value) : ''} onChange={e => on(Math.min(1e13, Number(e.target.value.replace(/\D/g, '')) || 0))} /></span>
+  return <span className="uang"><i>{awalan}</i><input className="isian" inputMode="numeric" autoComplete="off" placeholder="0" {...p} value={value ? num(value) : ''} onChange={e => on(bacaRupiah(e.target.value))} /></span>
 }
 /** Angka desimal yang menerima koma maupun titik. */
-export function Desimal({ value, on, akhiran, ...p }: { value: number; on: (v: number) => void; akhiran?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>) {
+export function Desimal({ value, on, akhiran, ribuan, ...p }: { value: number; on: (v: number) => void; akhiran?: string; ribuan?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>) {
   const [t, setT] = useState(String(value).replace('.', ','))
-  useEffect(() => { if (Number(t.replace(',', '.')) !== value) setT(String(value).replace('.', ',')) }, [value]) // eslint-disable-line
-  return <span className="uang akhir"><input className="isian" inputMode="decimal" autoComplete="off" {...p} value={t} onChange={e => { const v = e.target.value.replace(/[^\d.,]/g, ''); setT(v); const n = Number(v.replace(',', '.')); if (!isNaN(n)) on(n) }} />{akhiran && <i>{akhiran}</i>}</span>
+  useEffect(() => { if (bacaAngka(t, ribuan) !== value) setT(String(value).replace('.', ',')) }, [value]) // eslint-disable-line
+  return <span className="uang akhir"><input className="isian" inputMode="decimal" autoComplete="off" {...p} value={t} onChange={e => { const v = e.target.value.replace(/[^\d.,]/g, ''); setT(v); const n = bacaAngka(v, ribuan); if (!isNaN(n)) on(n) }} />{akhiran && <i>{akhiran}</i>}</span>
 }
 export function Langkah({ value, on, min = 0, max = 999, step = 1, akhiran = '', label }: { value: number; on: (v: number) => void; min?: number; max?: number; step?: number; akhiran?: string; label: string }) {
   const jepit = (v: number) => on(Math.min(max, Math.max(min, v)))

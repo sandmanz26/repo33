@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowClockwise, ArrowLeft, ArrowRight, Check, Trash } from '@phosphor-icons/react'
 import { AmbilBerkas, Btn, Hasil, IkonBtn, Kanvas, Kolom, Teks, useKerja } from '../ui/kit'
-import { bukaPdf, gambarHalaman, jadiPdf, muatPdf, PDFDocument, type Terbuka } from '../lib/pdf'
+import { SANDI_SAMA, bukaPdf, gambarHalaman, jadiPdf, muatPdf, PDFDocument, type Terbuka } from '../lib/pdf'
 import { namaDasar, type Berkas } from '../lib/files'
 import { putar } from '../lib/image'
 import { kabar, terhapus } from '../ui/dialog'
@@ -20,7 +20,7 @@ export default function AturHalaman() {
   if (!t) return k.bar ?? <AmbilBerkas terima={['pdf']} on={buka} />
   const ubah = (f: (o: Hlm[]) => Hlm[]) => { setH(f); setJadi([]) }
   const tukar = (d: number) => ubah(o => { const n = [...o], idx = n.map((x, i) => (pil.has(x.no) ? i : -1)).filter(i => i >= 0); if (d > 0) idx.reverse(); for (const i of idx) { const j = i + d; if (j < 0 || j >= n.length || pil.has(n[j].no)) continue;[n[i], n[j]] = [n[j], n[i]] } return n })
-  const susun = async (list: Hlm[]) => { const src = await muatPdf(t), d = await PDFDocument.create(), ps = await d.copyPages(src, list.map(x => x.no - 1)); ps.forEach((p, i) => { p.setRotation({ type: 'degrees', angle: (p.getRotation().angle + list[i].rot * 90) % 360 } as never); d.addPage(p) }); return jadiPdf(d) }
+  const susun = async (list: Hlm[]) => { const src = await muatPdf(t), d = await PDFDocument.create(), ps = await d.copyPages(src, list.map(x => x.no - 1)); ps.forEach((p, i) => { p.setRotation({ type: 'degrees', angle: (p.getRotation().angle + list[i].rot * 90) % 360 } as never); d.addPage(p) }); return jadiPdf(d, t) }
   const dasar = namaDasar(t.name), pilih = h.filter(x => pil.has(x.no)), ada = pilih.length > 0
   return <>
     <div className="kotak"><p className="redup">Ketuk halaman untuk memilih. {ada ? `${pilih.length} dari ${h.length} dipilih.` : `${h.length} halaman.`}</p>
@@ -34,6 +34,6 @@ export default function AturHalaman() {
         <Btn jenis={ada ? '' : 'utama'} onClick={() => k.jalan('Menyimpan susunan', async () => setJadi([{ name: `${dasar}-diatur.pdf`, blob: await susun(h) }]))}>Simpan susunan</Btn>
         {!ada && h.length > 1 && <Btn onClick={() => k.jalan('Memisah tiap halaman', async maju => { const o: Berkas[] = []; for (const [i, x] of h.entries()) { o.push({ name: `${dasar}-${String(i + 1).padStart(2, '0')}.pdf`, blob: await susun([x]) }); maju((i + 1) / h.length) } setJadi(o) })}>Pisah semua</Btn>}</div>}
     </div>
-    <Hasil files={jadi} dari="atur" />
+    <Hasil files={jadi} dari="atur" info={t.sandi && SANDI_SAMA} />
   </>
 }

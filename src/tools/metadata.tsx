@@ -22,7 +22,7 @@ export default function Metadata() {
     {r.slice(0, 20).map((x, i) => <div className="kotak" key={i}><h2 style={{ overflowWrap: 'anywhere' }}>{x.nama}</h2><div className="rinci">
       {x.meta.gps && <div><span><MapPin weight="fill" /> Lokasi</span><a href={`https://www.openstreetmap.org/?mlat=${x.meta.gps.lat}&mlon=${x.meta.gps.lon}&zoom=17`} target="_blank" rel="noreferrer">{x.meta.gps.lat.toFixed(5)}, {x.meta.gps.lon.toFixed(5)}</a></div>}
       {x.meta.kamera && <div><span>Kamera</span><span>{x.meta.kamera}</span></div>}{x.meta.waktu && <div><span>Waktu</span><span>{x.meta.waktu}</span></div>}{x.meta.perangkatLunak && <div><span>Aplikasi</span><span>{x.meta.perangkatLunak}</span></div>}
-      <div><span>Yang dihapus</span><span style={{ whiteSpace: 'normal' }}>{x.meta.format === 'Lainnya' ? 'Semua, foto ditulis ulang sebagai JPG' : x.meta.bagian.length ? [...new Set(x.meta.bagian)].join(', ') : 'Tidak ada jejak'}</span></div></div></div>)}
+      <div><span>Yang dihapus</span><span style={{ whiteSpace: 'normal' }}>{x.meta.format === 'Lainnya' ? 'Semua, foto ditulis ulang sebagai JPG' : x.meta.bagian.length ? [...new Set(x.meta.bagian)].join(', ') : 'Tidak ada jejak'}</span></div></div>{x.meta.gps && <p className="redup kecil-teks">Mengetuk lokasi membuka openstreetmap.org, jadi titik itu dikirim ke sana.</p>}</div>)}
     <Hasil files={jadi} dari="metadata" info={<><ShieldCheck weight="fill" /> Kualitas gambar tidak berubah untuk JPG dan PNG.</>} /><Btn onClick={() => { setR([]); setJadi([]) }}>Periksa foto lain</Btn>
   </>
 }

@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { LockKey } from '@phosphor-icons/react'
 import { Btn, Catatan, Kolom, Teks, useKerja } from './kit'
-import { delVal, getVal, setVal, useStored } from '../lib/store'
+import { delVal, getVal, saatDiubahTabLain, setVal, useStored } from '../lib/store'
 import { buka, kunci, saltBaru, turunkan, fromB64, type Otp, type Sandi } from '../lib/crypto'
-import { mintaTeks, tanya } from './dialog'
+import { kabar, mintaTeks, tanya } from './dialog'
 
 export interface Rahasia { id: string; nama: string; akun: string; sandi: string; situs: string; catatan: string; ubah: number }
 export interface IsiBrankas { rahasia: Rahasia[]; otp: Otp[] }
@@ -11,13 +11,15 @@ export interface IsiBrankas { rahasia: Rahasia[]; otp: Otp[] }
 let kini: { key: CryptoKey; salt: Uint8Array; isi: IsiBrankas } | null = null, antre: Promise<unknown> = Promise.resolve(), pergiSejak = 0
 const dengar = new Set<() => void>(), siar = () => dengar.forEach(f => f())
 export const kunciSekarang = () => { kini = null; siar() }
+// Isi di memori sudah usang kalau tab lain menulis brankas, jadi minta dibuka lagi.
+saatDiubahTabLain('brankas', kunciSekarang)
 document.addEventListener('visibilitychange', () => { if (document.hidden) pergiSejak = Date.now(); else if (kini && Date.now() - pergiSejak > 60_000) kunciSekarang() })
 function tulis(isi: IsiBrankas) { if (!kini) return; kini = { ...kini, isi }; siar(); const { key, salt } = kini; antre = antre.then(async () => setVal('brankas', await kunci(isi, key, salt))) }
 
 export function Gerbang({ children }: { children: (isi: IsiBrankas, set: (f: (o: IsiBrankas) => IsiBrankas) => void) => ReactNode }) {
   const [ada] = useStored<Sandi | null>('brankas', null), [, tik] = useState(0), [a, setA] = useState(''), [b, setB] = useState(''), [salah, setSalah] = useState(''), k = useKerja()
   useEffect(() => { const f = () => tik(x => x + 1); dengar.add(f); return () => void dengar.delete(f) }, [])
-  if (kini) return <>{children(kini.isi, f => tulis(f(kini!.isi)))}<div className="aksi"><Btn ikon={LockKey} onClick={kunciSekarang}>Kunci sekarang</Btn><Btn onClick={async () => { const s = await mintaTeks({ judul: 'Kata sandi utama baru', isi: 'Minimal 8 karakter. Yang lama langsung tidak berlaku.', rahasia: true, ya: 'Ganti' }); if (s === null) return; if (s.length < 8) return void setSalah('Minimal 8 karakter.'); const u = await mintaTeks({ judul: 'Ulangi kata sandi baru', rahasia: true, ya: 'Ganti' }); if (u !== s) return void setSalah('Keduanya tidak sama. Kata sandi lama masih berlaku.'); setSalah(''); const salt = saltBaru(); kini = { ...kini!, key: await turunkan(s, salt), salt }; tulis(kini.isi) }}>Ganti kata sandi utama</Btn></div>{salah && <Catatan awas>{salah}</Catatan>}</>
+  if (kini) return <>{children(kini.isi, f => tulis(f(kini!.isi)))}<div className="aksi"><Btn ikon={LockKey} onClick={kunciSekarang}>Kunci sekarang</Btn><Btn onClick={async () => { const s = await mintaTeks({ judul: 'Kata sandi utama baru', isi: 'Minimal 8 karakter. Yang lama langsung tidak berlaku.', rahasia: true, ya: 'Ganti' }); if (s === null) return; if (s.length < 8) return void setSalah('Minimal 8 karakter.'); const u = await mintaTeks({ judul: 'Ulangi kata sandi baru', rahasia: true, ya: 'Ganti' }); if (u !== s) return void setSalah('Keduanya tidak sama. Kata sandi lama masih berlaku.'); setSalah(''); const salt = saltBaru(), key = await turunkan(s, salt); if (!kini) return kabar('Brankas keburu terkunci, jadi kata sandinya belum diganti. Buka lagi, lalu ulangi.', true); kini = { ...kini, key, salt }; tulis(kini.isi); kabar('Kata sandi utama diganti') }}>Ganti kata sandi utama</Btn></div>{salah && <Catatan awas>{salah}</Catatan>}</>
   const masuk = () => k.jalan(ada ? 'Membuka brankas' : 'Membuat brankas', async () => {
     setSalah('')
     if (!ada) { if (a.length < 8) return setSalah('Minimal 8 karakter.'); if (a !== b) return setSalah('Kedua kata sandi tidak sama.'); const salt = saltBaru(), key = await turunkan(a, salt); kini = { key, salt, isi: { rahasia: [], otp: [] } }; tulis(kini.isi) }

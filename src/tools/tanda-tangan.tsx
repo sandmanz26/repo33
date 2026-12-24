@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowsOutCardinal, CaretLeft, CaretRight, PencilSimple, Trash } from '@phosphor-icons/react'
 import { AmbilBerkas, Btn, Geser, Hasil, IkonBtn, Kanvas, Lembar, Teks, Kolom, useKerja } from '../ui/kit'
-import { bukaPdf, bersihTeks, gambarHalaman, jadiPdf, muatPdf, StandardFonts, rgb, type Terbuka } from '../lib/pdf'
+import { SANDI_SAMA, bukaPdf, bersihTeks, gambarHalaman, jadiPdf, muatPdf, StandardFonts, rgb, type Terbuka } from '../lib/pdf'
 import { fromB64 } from '../lib/crypto'
 import { namaDasar, type Berkas } from '../lib/files'
 import { tgl, ymd } from '../lib/format'
-import { uid, useStored } from '../lib/store'
+import { sisipkan, uid, useStored } from '../lib/store'
 import { kabar, tanya, terhapus } from '../ui/dialog'
 
 interface Cap { id: string; hlm: number; x: number; y: number; w: number; png?: string; rasio?: number; teks?: string }
@@ -47,7 +47,7 @@ export default function TandaTangan() {
       if (q.png) { const im = await d.embedPng(fromB64(q.png.split(',')[1])), w = q.w * lw, h = w / q.rasio!; p.drawImage(im, { ...titik(q.x, q.y + h / lh), width: w, height: h, rotate }) }
       else { const s = bersihTeks(q.teks!, f), size = (q.w * lw) / Math.max(.1, f.widthOfTextAtSize(s, 1)); p.drawText(s, { ...titik(q.x, q.y + (size * 1.02) / lh), size, font: f, color: rgb(.07, .08, .1), rotate }) }
     }
-    setJadi([{ name: namaDasar(t.name) + '-ttd.pdf', blob: await jadiPdf(d) }])
+    setJadi([{ name: namaDasar(t.name) + '-ttd.pdf', blob: await jadiPdf(d, t) }])
   })
   const p = cap.find(x => x.id === pil)
   return <>
@@ -60,12 +60,12 @@ export default function TandaTangan() {
         {q.id === pil && <span role="presentation" style={{ position: 'absolute', right: -20, bottom: -20, width: 40, height: 40, display: 'grid', placeItems: 'center', touchAction: 'none' }} onPointerDown={e => { e.stopPropagation(); area.current!.setPointerCapture(e.pointerId); seret.current = { id: q.id, dx: 0, dy: 0, mode: 'ukur' } }}><i style={{ background: '#1d4f9e', color: '#fff', borderRadius: 12, padding: 4, display: 'grid' }}><ArrowsOutCardinal size={16} weight="bold" /></i></span>}
       </div>)}
     </div>}</div>
-    {p && <div className="kotak"><Geser label="Ukuran" value={Math.round(p.w * 100)} min={5} max={100} on={v => ubah(p.id, { w: v / 100 })} tampil={`${Math.round(p.w * 100)}%`} /><div className="aksi kiri"><Btn kecil ikon={Trash} onClick={() => { const dulu = cap; setCap(o => o.filter(x => x.id !== p.id)); setPil(null); terhapus('Dihapus dari halaman', () => setCap(dulu)) }}>Hapus</Btn>{t.view.numPages > 1 && <Btn kecil onClick={() => { setCap(o => [...o, ...Array.from({ length: t.view.numPages }, (_, i) => i + 1).filter(n => n !== p.hlm).map(n => ({ ...p, id: uid(), hlm: n }))]); kabar('Disalin ke semua halaman') }}>Salin ke semua halaman</Btn>}</div></div>}
+    {p && <div className="kotak"><Geser label="Ukuran" value={Math.round(p.w * 100)} min={5} max={100} on={v => ubah(p.id, { w: v / 100 })} tampil={`${Math.round(p.w * 100)}%`} /><div className="aksi kiri"><Btn kecil ikon={Trash} onClick={() => { setCap(o => o.filter(x => x.id !== p.id)); setPil(null); terhapus('Dihapus dari halaman', () => setCap(o => sisipkan(o, p, o.length))) }}>Hapus</Btn>{t.view.numPages > 1 && <Btn kecil onClick={() => { setCap(o => [...o, ...Array.from({ length: t.view.numPages }, (_, i) => i + 1).filter(n => n !== p.hlm).map(n => ({ ...p, id: uid(), hlm: n }))]); kabar('Disalin ke semua halaman') }}>Salin ke semua halaman</Btn>}</div></div>}
     <div className="kotak"><h2>Tambahkan</h2>
       {ttd.length > 0 && <div className="aksi kiri">{ttd.map((s, i) => <span key={i} style={{ position: 'relative' }}><button type="button" aria-label={`Pakai tanda tangan ${i + 1}`} onClick={() => tambah(s)} style={{ background: '#fff', borderRadius: 9, border: '1.5px solid var(--garis)', width: 128, height: 64, padding: 6 }}><img src={s.png} alt="" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /></button><IkonBtn ikon={Trash} label={`Hapus tanda tangan ${i + 1}`} onClick={async () => { if (await tanya({ judul: 'Hapus tanda tangan ini?', isi: 'PDF yang sudah ditandatangani tidak berubah.', ya: 'Hapus', bahaya: true })) setTtd(o => o.filter((_, j) => j !== i)) }} /></span>)}</div>}
       <div className="aksi kiri"><Btn kecil ikon={PencilSimple} onClick={() => setPapan(true)}>Tanda tangan baru</Btn><Btn kecil onClick={() => setTeks('')}>Teks</Btn><Btn kecil onClick={() => tambah({ teks: tgl(ymd(), { day: 'numeric', month: 'long', year: 'numeric' }), w: lebarTeks(tgl(ymd(), { day: 'numeric', month: 'long', year: 'numeric' })) })}>Tanggal hari ini</Btn></div></div>
     {k.bar ?? <Btn jenis="utama" penuh disabled={!cap.length} onClick={simpan}>Simpan PDF</Btn>}
-    <Hasil files={jadi} dari="tanda-tangan" />
+    <Hasil files={jadi} dari="tanda-tangan" info={t.sandi && SANDI_SAMA} />
     <Lembar buka={papan} tutup={() => setPapan(false)} judul="Tanda tangan"><PapanTtd on={(png, rasio) => { setTtd(o => [...o, { png, rasio }].slice(-4)); tambah({ png, rasio }); setPapan(false) }} /></Lembar>
     <Lembar buka={teks !== null} tutup={() => setTeks(null)} judul="Tambah teks"><Kolom label="Tulisan"><Teks value={teks ?? ''} on={setTeks} placeholder="Nama terang, jabatan, NIP" autoFocus /></Kolom><Btn jenis="utama" disabled={!teks?.trim()} onClick={() => { tambah({ teks: teks!.trim(), w: lebarTeks(teks!.trim()) }); setTeks(null) }}>Tambahkan</Btn></Lembar>
   </>

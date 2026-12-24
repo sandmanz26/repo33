@@ -16,6 +16,7 @@ export default function Interval() {
   const [s, setS] = useStored<Set_>('interval', PRESET.Tabata), [suara, setSuara] = useStored('interval-suara', true), [j, setJ] = useState<{ mulai: number; jeda: number | null } | null>(null), [, tik] = useState(0), dulu = useRef({ i: -1, d: -1 }), r = rencana(s), tot = r.reduce((a, x) => a + x.d, 0)
   const t = j ? ((j.jeda ?? Date.now()) - j.mulai) / 1000 : 0; let i = 0, ac = 0; while (i < r.length && ac + r[i].d <= t) ac += r[i++].d; const kini = r[i], sisa = kini ? ac + kini.d - t : 0
   useEffect(() => { if (!j || j.jeda) return; const id = setInterval(() => tik(x => x + 1), 100); return () => clearInterval(id) }, [j])
+  useEffect(() => () => { layarMenyala(false) }, [])
   useEffect(() => {
     if (!j || j.jeda) return
     if (!kini) { lonceng(); getar(true); layarMenyala(false); setJ(null); dulu.current = { i: -1, d: -1 }; if (suara) ucap('Selesai. Kerja bagus.'); return }

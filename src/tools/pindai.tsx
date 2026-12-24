@@ -7,7 +7,7 @@ import { halamanGambar, halamanKartu, jadiPdf, PDFDocument, StandardFonts } from
 import { jadiBerkas } from '../lib/image'
 import type { Berkas } from '../lib/files'
 import { stamp } from '../lib/format'
-import { uid } from '../lib/store'
+import { sisipkan, uid } from '../lib/store'
 import { mesinBaca } from '../lib/ocr'
 import { terhapus } from '../ui/dialog'
 
@@ -39,7 +39,7 @@ export default function Pindai() {
     setJadi([])
   })
   const ubah = (p: Partial<Hlm>) => k.jalan('Merapikan halaman', async () => { setHlm(o => o.map(x => (x.id === kini ? proses({ ...x, ...p }) : x))); setJadi([]) })
-  const pindah = (d: number) => setHlm(o => { const i = o.findIndex(x => x.id === kini), j = i + d; if (j < 0 || j >= o.length) return o; const n = [...o];[n[i], n[j]] = [n[j], n[i]]; return n })
+  const pindah = (d: number) => { setJadi([]); setHlm(o => { const i = o.findIndex(x => x.id === kini), j = i + d; if (j < 0 || j >= o.length) return o; const n = [...o];[n[i], n[j]] = [n[j], n[i]]; return n }) }
   const buat = (sbg: 'pdf' | 'jpg') => k.jalan('Menyusun berkas', async maju => {
     if (sbg === 'jpg') { const r: Berkas[] = []; for (const [i, x] of hlm.entries()) r.push(await jadiBerkas(x.jadi, nama, hlm.length > 1 ? `-${i + 1}` : '')); setJadi(r); return }
     const d = await PDFDocument.create()
@@ -59,7 +59,7 @@ export default function Pindai() {
       <Pilih label="Tampilan" opsi={FILTER} value={h.filter} on={f => ubah({ filter: f })} />
       <div className="panggung"><Kanvas c={h.jadi} /></div>
       <Kolom baris label="Luruskan"><Langkah label="kemiringan" value={h.miring} on={miring => ubah({ miring })} min={-10} max={10} step={.5} akhiran="°" /></Kolom>
-      <div className="aksi kiri"><Btn kecil ikon={ArrowClockwise} onClick={() => ubah({ rot: h.rot + 1 })}>Putar</Btn>{hlm.length > 1 && <><Btn kecil ikon={ArrowUp} disabled={hlm[0].id === kini} onClick={() => pindah(-1)}>Majukan</Btn><Btn kecil ikon={ArrowDown} disabled={hlm.at(-1)!.id === kini} onClick={() => pindah(1)}>Mundurkan</Btn></>}<Btn kecil ikon={Trash} onClick={() => { const dulu = hlm, n = hlm.filter(x => x.id !== kini); setHlm(n); setKini(n[0]?.id ?? null); setJadi([]); terhapus('Halaman dihapus', () => { setHlm(dulu); setKini(kini) }) }}>Hapus</Btn></div>
+      <div className="aksi kiri"><Btn kecil ikon={ArrowClockwise} onClick={() => ubah({ rot: h.rot + 1 })}>Putar</Btn>{hlm.length > 1 && <><Btn kecil ikon={ArrowUp} disabled={hlm[0].id === kini} onClick={() => pindah(-1)}>Majukan</Btn><Btn kecil ikon={ArrowDown} disabled={hlm.at(-1)!.id === kini} onClick={() => pindah(1)}>Mundurkan</Btn></>}<Btn kecil ikon={Trash} onClick={() => { const i = hlm.indexOf(h), n = hlm.filter(x => x.id !== kini); setHlm(n); setKini(n[0]?.id ?? null); setJadi([]); terhapus('Halaman dihapus', () => { setHlm(o => sisipkan(o, h, i)); setKini(h.id); setJadi([]) }) }}>Hapus</Btn></div>
     </div>}
     <div className="kotak"><Saklar label="KTP depan dan belakang" hint="Dua foto kartu di satu lembar A4, ukuran cetak asli." value={kartu} on={x => { setKartu(x); setJadi([]) }} />{!kartu && <Saklar label="Teksnya bisa dicari dan disalin" hint="Lebih lama, sekitar beberapa detik per halaman." value={ocr} on={x => { setOcr(x); setJadi([]) }} />}</div>
     <Kolom label="Nama berkas"><Teks value={nama} on={setNama} /></Kolom>

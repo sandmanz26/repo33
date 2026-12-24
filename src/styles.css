@@ -51,9 +51,9 @@ img, canvas, video { max-width: 100%; display: block }
     linear-gradient(var(--pipa)) 50% 3px / calc(100% - 6px) 10px, linear-gradient(var(--pipa)) 50% calc(100% - 3px) / calc(100% - 6px) 10px,
     linear-gradient(90deg, var(--pipa)) 3px 50% / 10px calc(100% - 6px), linear-gradient(90deg, var(--pipa)) calc(100% - 3px) 50% / 10px calc(100% - 6px);
   background-repeat: no-repeat }
-.panel { min-height: 118px; padding: 14px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; text-align: left; line-height: 1.15;
+.panel { min-height: 118px; padding: 14px; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; text-align: left; line-height: 1.15;
   background-image: linear-gradient(rgb(255 255 255 / .1), transparent 30%, rgb(0 0 0 / .07)) }
-.panel b { font-size: 21px; font-weight: 750; letter-spacing: -.02em } .panel small { font-size: 14px; margin-top: 4px; line-height: 1.25 }
+.panel b { padding-right: 26px; font-size: 21px; font-weight: 750; letter-spacing: -.02em } .panel small { font-size: 14px; margin-top: 4px; line-height: 1.25 }
 .panel .kenop { position: absolute; top: 13px; right: 13px; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff, #c5cbce 45%, #7f888d); box-shadow: 0 2px 3px rgb(0 0 0 / .35); transition: transform .22s }
 .panel .kenop::after { content: ''; position: absolute; left: 10px; top: 5px; width: 2px; height: 12px; background: #4b5357; border-radius: 1px }
 .panel[aria-expanded='true'] { background-image: linear-gradient(rgb(0 0 0 / .3), rgb(0 0 0 / .14)) } .panel[aria-expanded='true'] .kenop { transform: rotate(90deg) }
@@ -88,7 +88,7 @@ img, canvas, video { max-width: 100%; display: block }
 .btn.utama, .kotak .btn.utama, .lembar .btn.utama, dialog .btn.utama, .isi > .btn.utama, .isi > .aksi > .btn.utama { background: var(--utama); color: var(--di-utama) } .btn.utama:active:not(:disabled) { opacity: .85 }
 .btn.bahaya, .kotak .btn.bahaya, dialog .btn.bahaya, .lembar .btn.bahaya { background: var(--bahaya); color: #fff } [data-tema='gelap'] .btn.bahaya { color: #15181a !important }
 .btn.polos, .kotak .btn.polos, .lembar .btn.polos { background: none; padding: 0 10px } .btn.polos:active { background: var(--isian) }
-.aksi { display: flex; flex-wrap: wrap; gap: 10px } .aksi > .btn { flex: 1 1 130px } .aksi.kiri > .btn, .aksi > .ikon-btn { flex: 0 0 auto }
+.aksi { display: flex; flex-wrap: wrap; gap: 10px } .aksi > .btn { flex: 1 1 130px; padding: 0 12px } .aksi.kiri > .btn, .aksi > .ikon-btn { flex: 0 0 auto }
 
 .kolom { display: grid; gap: 6px } .lbl { font-size: 15px; font-weight: 600 } .hint { font-size: 14px; color: var(--tinta2) }
 .isian { width: 100%; min-height: 48px; padding: 11px 13px; border: 1.5px solid transparent; border-radius: 9px; background: var(--isian); font-size: 16px; line-height: 1.4; -webkit-appearance: none; appearance: none }

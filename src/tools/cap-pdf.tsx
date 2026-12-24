@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AmbilBerkas, Btn, Geser, Hasil, Kanvas, Kolom, Langkah, Pilih, Saklar, Teks, useKerja } from '../ui/kit'
-import { bersihTeks, bukaPdf, gambarHalaman, jadiPdf, muatPdf, StandardFonts, rgb, type Terbuka } from '../lib/pdf'
+import { SANDI_SAMA, tutupPdf, bersihTeks, bukaPdf, gambarHalaman, jadiPdf, muatPdf, StandardFonts, rgb, type Terbuka } from '../lib/pdf'
 import { namaDasar, type Berkas } from '../lib/files'
 
 type Letak = 'bk' | 'bt' | 'bn' | 'ak' | 'at' | 'an'
@@ -30,9 +30,9 @@ export default function CapPdf() {
       }
       if (no && i >= lewat && i < akhir) { const angka = i - lewat + mulai, s = bersihTeks(pola.replaceAll('{n}', String(angka)).replaceAll('{i}', romawi(angka)).replaceAll('{total}', String(akhir - lewat + mulai - 1)), fr), w = fr.widthOfTextAtSize(s, ukNo); tulis(s, letak[1] === 't' ? (lw - w) / 2 : letak[1] === 'k' ? 42 : lw - w - 42, letak[0] === 'b' ? 28 : lh - 28 - ukNo * .7, ukNo, fr, 0, 1, .15) }
     })
-    return jadiPdf(d)
+    return jadiPdf(d, hanya === undefined ? t! : undefined)
   }
-  useEffect(() => { if (!t) return; let ok = true; const id = setTimeout(async () => { const h = Math.min(no ? lewat : 0, t.view.numPages - 1), b = await buat(h), v = await bukaPdf(b), c = await gambarHalaman(v.view, h + 1, 700); if (ok) setLihat(c) }, 250); setJadi([]); return () => { ok = false; clearTimeout(id) } }, [t, cap, teks, gaya, op, no, pola, letak, mulai, lewat, sampai, ukNo, ukCap]) // eslint-disable-line
+  useEffect(() => { if (!t) return; let ok = true; const id = setTimeout(async () => { const h = Math.min(no ? lewat : 0, t.view.numPages - 1), b = await buat(h), v = await bukaPdf(b), c = await gambarHalaman(v.view, h + 1, 700); tutupPdf(v); if (ok) setLihat(c) }, 250); setJadi([]); return () => { ok = false; clearTimeout(id) } }, [t, cap, teks, gaya, op, no, pola, letak, mulai, lewat, sampai, ukNo, ukCap]) // eslint-disable-line
   if (!t) return k.bar ?? <AmbilBerkas terima={['pdf']} on={([f]) => k.jalan('Membuka PDF', async () => setT(await bukaPdf(f)))} />
   return <>
     {lihat && <div className="panggung" style={{ touchAction: 'auto' }}><Kanvas c={lihat} /></div>}
@@ -40,6 +40,6 @@ export default function CapPdf() {
     <div className="kotak"><Saklar label="Nomor halaman" value={no} on={setNo} />{no && <><Pilih label="Format nomor" value={pola} on={setPola} opsi={[['{n}', '1'], ['{n} / {total}', '1 / 9'], ['Halaman {n}', 'Halaman 1'], ['- {n} -', '- 1 -'], ['{i}', 'i, ii, iii']]} /><Pilih label="Letak" value={letak} on={setLetak} opsi={[['bk', 'Kiri bawah'], ['bt', 'Tengah bawah'], ['bn', 'Kanan bawah'], ['ak', 'Kiri atas'], ['at', 'Tengah atas'], ['an', 'Kanan atas']]} />
       <Kolom baris label="Mulai dari angka"><Langkah label="angka awal" value={mulai} on={setMulai} min={1} /></Kolom><Kolom baris label="Lewati halaman depan" hint="Untuk sampul"><Langkah label="halaman yang dilewati" value={lewat} on={setLewat} max={t.view.numPages - 1} /></Kolom><Kolom baris label="Berhenti di halaman" hint="Untuk skripsi: beri romawi dulu di bagian depan, simpan, lalu nomori sisanya."><Langkah label="halaman terakhir" value={sampai || t.view.numPages} on={v => setSampai(v >= t.view.numPages ? 0 : v)} min={lewat + 1} max={t.view.numPages} /></Kolom><Kolom baris label="Ukuran angka"><Langkah label="ukuran angka" value={ukNo} on={setUkNo} min={8} max={16} step={.5} akhiran=" pt" /></Kolom></>}</div>
     {k.bar ?? <Btn jenis="utama" penuh disabled={!no && !(cap && teks.trim())} onClick={() => k.jalan('Mencap semua halaman', async () => setJadi([{ name: namaDasar(t.name) + '-cap.pdf', blob: await buat() }]))}>Terapkan ke {t.view.numPages} halaman</Btn>}
-    <Hasil files={jadi} dari="cap-pdf" />
+    <Hasil files={jadi} dari="cap-pdf" info={t.sandi && SANDI_SAMA} />
   </>
 }

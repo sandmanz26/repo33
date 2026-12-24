@@ -11,10 +11,10 @@ const nama = (m: number) => NAMA_NADA[((m % 12) + 12) % 12], okt = (m: number) =
 export default function Tuner() {
   const [alat, setAlat] = useStored('tuner', 'Gitar'), [a4, setA4] = useStored('tuner-a4', 440), [on, setOn] = useState(false), [h, setH] = useState<{ m: number; c: number; hz: number } | null>(null), st = useRef<{ s: MediaStream; stop: () => void } | null>(null)
   const mati = () => { st.current?.stop(); st.current = null; setOn(false); setH(null); layarMenyala(false) }
-  useEffect(() => () => st.current?.stop(), []); const atur = useRef({ alat, a4 }); atur.current = { alat, a4 }
+  const hidup = useRef(true); useEffect(() => { hidup.current = true; return () => { hidup.current = false; st.current?.stop(); layarMenyala(false) } }, []); const atur = useRef({ alat, a4 }); atur.current = { alat, a4 }
   const nyala = async () => {
     try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }), c = audioCtx(), src = c.createMediaStreamSource(s), an = c.createAnalyser(); an.fftSize = 4096; src.connect(an); const b = new Float32Array(4096), hal: number[] = []; let diam = 0
+      const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); if (!hidup.current) return s.getTracks().forEach(t => t.stop()); const c = audioCtx(), src = c.createMediaStreamSource(s), an = c.createAnalyser(); an.fftSize = 4096; src.connect(an); const b = new Float32Array(4096), hal: number[] = []; let diam = 0
       const id = setInterval(() => { an.getFloatTimeDomainData(b); const r = nada(b, c.sampleRate, atur.current.alat === 'Bass' ? 28 : 60); if (!r) { if (++diam > 12) { hal.length = 0; setH(null) } return } diam = 0; const m = hzMidi(r.hz, atur.current.a4); if (hal.length && Math.abs(hal.at(-1)! - m) > .8) hal.length = 0; hal.push(m); if (hal.length > 5) hal.shift(); const md = [...hal].sort((x, y) => x - y)[hal.length >> 1], S = SENAR[atur.current.alat], t = S.length ? S.reduce((p, q) => (Math.abs(q - md) < Math.abs(p - md) ? q : p)) : Math.round(md); setH({ m: t, c: (md - t) * 100, hz: r.hz }) }, 70)
       st.current = { s, stop: () => { clearInterval(id); src.disconnect(); s.getTracks().forEach(t => t.stop()) } }; setOn(true); layarMenyala(true)
     } catch { kabar('Mikrofon tidak diizinkan. Buka izin mikrofon untuk aplikasi ini.', true) }

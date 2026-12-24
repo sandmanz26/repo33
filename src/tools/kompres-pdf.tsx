@@ -13,7 +13,7 @@ export default function KompresPdf() {
   return <>
     <div className="kotak"><h2>{t.name}</h2><p className="redup">{t.view.numPages} halaman, {bytes(asal)}</p>
       <Pilih label="Tingkat kompresi" value={mode} on={m => { setMode(m); setH(null) }} opsi={[['0', 'Ringan'], ['1', 'Sedang'], ['2', 'Kuat'], ['t200', '≤ 200 KB'], ['t500', '≤ 500 KB'], ['t1', '≤ 1 MB'], ['t2', '≤ 2 MB'], ['isi', 'Isi sendiri']]} />
-      {mode === 'isi' && <Kolom label="Ukuran maksimal"><Desimal value={kb} on={setKb} akhiran="KB" /></Kolom>}
+      {mode === 'isi' && <Kolom label="Ukuran maksimal"><Desimal ribuan value={kb} on={setKb} akhiran="KB" /></Kolom>}
       {target && <Saklar label="Boleh ubah halaman jadi gambar" hint="Hanya dipakai kalau cara biasa belum cukup. Teksnya jadi tidak bisa disalin." value={raster} on={v => { setRaster(v); setH(null) }} />}
     </div>
     {k.bar ?? <div className="aksi"><Btn jenis="utama" onClick={jalan}>Kompres</Btn><Btn onClick={() => { setT(null); setH(null) }}>Ganti PDF</Btn></div>}

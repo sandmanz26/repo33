@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AmbilBerkas, Btn, Catatan, Geser, Hasil, Langkah, Kolom, Pilih, useKerja } from '../ui/kit'
 import { KuasMasker } from '../ui/kuas'
-import { ctx2d, kanvas, keBlob, keTarget, muatGambar } from '../lib/image'
+import { denganDpi, ctx2d, kanvas, keBlob, keTarget, muatGambar } from '../lib/image'
 import { masker, potong } from '../lib/matte'
 import { jadiPdf, PDFDocument } from '../lib/pdf'
 import type { Berkas } from '../lib/files'
@@ -40,9 +40,9 @@ export default function PasFoto() {
       <Pilih label="Warna latar" value={warna} on={setWarna} opsi={LATAR} /><Pilih label="Ukuran" value={uk} on={setUk} opsi={[['2x3', '2 × 3'], ['3x4', '3 × 4'], ['4x6', '4 × 6'], ['paspor', '3,5 × 4,5']]} /></div>
     {kuas ? <KuasMasker asli={a} mask={m} on={setM} /> : <Btn onClick={() => setKuas(true)}>Rapikan tepi dengan kuas</Btn>}
     <div className="kotak"><h2>Untuk diunggah</h2><Pilih label="Ukuran berkas" value={kb} on={setKb} opsi={[[100, '≤ 100 KB'], [200, '≤ 200 KB'], [500, '≤ 500 KB'], [0, 'Terbaik']]} />
-      {k.bar ?? <Btn jenis="utama" onClick={() => k.jalan('Membuat pas foto', async () => { const s = uk === '2x3' ? 2 : 1.5, c = bingkai(px(mw) * s, px(mh) * s), b = kb ? (await keTarget(c, 'image/jpeg', kb * 1024)).blob : await keBlob(c, 'image/jpeg', .96); setJadi([{ name: `pas-foto-${uk}.jpg`, blob: b }]) })}>Buat berkas JPG</Btn>}</div>
+      {k.bar ?? <Btn jenis="utama" onClick={() => k.jalan('Membuat pas foto', async () => { const s = uk === '2x3' ? 2 : 1.5, c = bingkai(px(mw) * s, px(mh) * s), b = kb ? (await keTarget(c, 'image/jpeg', kb * 1024)).blob : await keBlob(c, 'image/jpeg', .96); setJadi([{ name: `pas-foto-${uk}.jpg`, blob: await denganDpi(b, 300 * s) }]) })}>Buat berkas JPG</Btn>}</div>
     <div className="kotak"><h2>Untuk dicetak</h2><Pilih label="Kertas" value={kertas} on={setKertas} opsi={[['4r', 'Foto 4R'], ['a4', 'A4']]} /><Kolom baris label="Jumlah" hint={`Muat sampai ${muat.n} lembar`}><Langkah label="jumlah foto" value={isi} on={setN} min={1} max={muat.n} /></Kolom>
-      {!k.bar && <div className="aksi"><Btn onClick={() => k.jalan('Menyusun lembar cetak', async () => setJadi([{ name: `cetak-${uk}-${kertas}.jpg`, blob: await keBlob(lembar(), 'image/jpeg', .95) }]))}>Lembar JPG</Btn><Btn onClick={() => k.jalan('Menyusun lembar cetak', async () => { const c = lembar(), d = await PDFDocument.create(), w = (muat.W / 25.4) * 72, h = (muat.H / 25.4) * 72, pg = d.addPage([w, h]); pg.drawImage(await d.embedJpg(await (await keBlob(c, 'image/jpeg', .95)).arrayBuffer()), { x: 0, y: 0, width: w, height: h }); setJadi([{ name: `cetak-${uk}-${kertas}.pdf`, blob: await jadiPdf(d) }]) })}>Lembar PDF</Btn></div>}
+      {!k.bar && <div className="aksi"><Btn onClick={() => k.jalan('Menyusun lembar cetak', async () => setJadi([{ name: `cetak-${uk}-${kertas}.jpg`, blob: await denganDpi(await keBlob(lembar(), 'image/jpeg', .95)) }]))}>Lembar JPG</Btn><Btn onClick={() => k.jalan('Menyusun lembar cetak', async () => { const c = lembar(), d = await PDFDocument.create(), w = (muat.W / 25.4) * 72, h = (muat.H / 25.4) * 72, pg = d.addPage([w, h]); pg.drawImage(await d.embedJpg(await (await keBlob(c, 'image/jpeg', .95)).arrayBuffer()), { x: 0, y: 0, width: w, height: h }); setJadi([{ name: `cetak-${uk}-${kertas}.pdf`, blob: await jadiPdf(d) }]) })}>Lembar PDF</Btn></div>}
       <p className="redup kecil-teks">Cetak di ukuran asli (100%), bukan “sesuaikan halaman”.</p></div>
     <Hasil files={jadi} dari="pas-foto" /><Btn onClick={() => { setA(null); setM(null); setP(null); setKuas(false) }}>Foto lain</Btn>
   </>

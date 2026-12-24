@@ -1,7 +1,8 @@
+import { useHari } from '../lib/hari'
 import { useEffect, useState } from 'react'
 import { ArrowsLeftRight, CaretLeft, CaretRight, Export, Plus, Repeat, Trash, Wallet } from '@phosphor-icons/react'
 import { Angka2, Btn, IkonBtn, Kolom, Kosong, Lembar, Pilih, Saklar, Teks, Uang } from '../ui/kit'
-import { uid, useStored } from '../lib/store'
+import { sisipkan, uid, useStored } from '../lib/store'
 import { csv, dari, num, rp, tgl, ymd } from '../lib/format'
 import { catatRutin, jatahHarian, saldoDompet, type Dompet, type Rutin, type Trx } from '../lib/uang'
 import { simpan } from '../lib/files'
@@ -13,7 +14,7 @@ const kosong = (d?: string): Trx => ({ id: '', t: 'keluar', n: 0, kat: 'Makan', 
 
 export default function Keuangan() {
   const [trx, setTrx] = useStored<Trx[]>('keu-trx', []), [batas, setBatas] = useStored<Record<string, number>>('keu-anggaran', {}), [dompet, setDompet] = useStored<Dompet[]>('keu-dompet', []), [rutin, setRutin] = useStored<Rutin[]>('keu-rutin', []), [tambahan, setTambahan] = useStored<{ keluar: string[]; masuk: string[] }>('keu-kategori', { keluar: [], masuk: [] })
-  const [bln, setBln] = useState(ymd().slice(0, 7)), [f, setF] = useState<Trx | null>(null), [ulang, setUlang] = useState(false), [lembar, setLembar] = useState<'anggaran' | 'dompet' | 'rutin' | null>(null), [semua, setSemua] = useState(false), [cari, setCari] = useState('')
+  const hariIni = useHari(), [bln, setBln] = useState(hariIni.slice(0, 7)), [f, setF] = useState<Trx | null>(null), [ulang, setUlang] = useState(false), [lembar, setLembar] = useState<'anggaran' | 'dompet' | 'rutin' | null>(null), [semua, setSemua] = useState(false), [cari, setCari] = useState('')
   useEffect(() => { const h = catatRutin(rutin); if (!h.trx.length) return; setTrx(o => [...o, ...h.trx.map(x => ({ ...x, id: uid() }))]); setRutin(h.rutin); kabar(`${h.trx.length} transaksi rutin dicatat`) }, []) // eslint-disable-line
   const katOf = (t: Trx['t']) => (t === 'pindah' ? KAT.pindah : [...KAT[t].slice(0, -1), ...tambahan[t], KAT[t].at(-1)!])
   const l = trx.filter(x => x.tgl.startsWith(bln)).sort((a, b) => b.tgl.localeCompare(a.tgl) || b.id.localeCompare(a.id)), tampil = cari.trim() ? trx.filter(x => `${x.ket} ${x.kat} ${x.d ?? ''}`.toLowerCase().includes(cari.trim().toLowerCase())).sort((a, b) => b.tgl.localeCompare(a.tgl)) : l
@@ -47,12 +48,12 @@ export default function Keuangan() {
       {dompet.length > 0 && <PilihDompet label={f.t === 'pindah' ? 'Dari' : 'Dompet'} v={f.d} on={d => setF({ ...f, d })} />}{f.t === 'pindah' && <PilihDompet label="Ke" v={f.ke} on={ke => setF({ ...f, ke })} />}
       <div className="dua"><Kolom label="Keterangan"><Teks value={f.ket} on={ket => setF({ ...f, ket })} placeholder="Opsional" /></Kolom><Kolom label="Tanggal"><Teks type="date" value={f.tgl} on={t => t && setF({ ...f, tgl: t })} /></Kolom></div>
       {!f.id && f.t !== 'pindah' && <Saklar label="Ulangi tiap bulan" hint={`Dicatat otomatis setiap tanggal ${dari(f.tgl).getDate()}.`} value={ulang} on={setUlang} />}
-      <div className="aksi">{f.id && <Btn onClick={() => { const dulu = trx; setTrx(o => o.filter(x => x.id !== f.id)); setF(null); terhapus('Catatan dihapus', () => setTrx(dulu)) }}>Hapus</Btn>}<Btn jenis="utama" type="submit" disabled={!f.n}>Simpan</Btn></div></form>}</Lembar>
+      <div className="aksi">{f.id && <Btn onClick={() => { const x = trx.find(y => y.id === f.id)!; setTrx(o => o.filter(x => x.id !== f.id)); setF(null); terhapus('Catatan dihapus', () => setTrx(o => sisipkan(o, x, o.length))) }}>Hapus</Btn>}<Btn jenis="utama" type="submit" disabled={!f.n}>Simpan</Btn></div></form>}</Lembar>
     <Lembar buka={lembar === 'anggaran'} tutup={() => setLembar(null)} judul="Anggaran per bulan"><p className="redup">Kosongkan kategori yang tidak perlu dibatasi.</p>{katOf('keluar').map(x => <Kolom baris key={x} label={x}><Uang value={batas[x] ?? 0} on={n => setBatas(o => ({ ...o, [x]: n }))} style={{ width: 170 }} aria-label={`Anggaran ${x}`} /></Kolom>)}<Btn jenis="utama" onClick={() => setLembar(null)}>Selesai</Btn></Lembar>
     <Lembar buka={lembar === 'dompet'} tutup={() => setLembar(null)} judul="Dompet"><p className="redup">Pisahkan uang tunai, rekening, dan dompet digital. Isi saldonya saat ini, lalu tiap catatan akan mengubahnya.</p>
       {dompet.map((d, i) => <div key={d.nama} style={{ display: 'grid', gridTemplateColumns: '1fr 150px 44px', gap: 8, alignItems: 'center' }}><b style={{ overflowWrap: 'anywhere' }}>{d.nama}</b><Uang value={Math.max(0, saldo[d.nama])} on={n => setDompet(o => o.map((y, k) => (k === i ? { ...y, awal: y.awal + n - saldo[d.nama] } : y)))} aria-label={`Saldo ${d.nama}`} /><IkonBtn ikon={Trash} label={`Hapus ${d.nama}`} onClick={async () => { if (await tanya({ judul: `Hapus ${d.nama}?`, isi: 'Catatan transaksinya tetap ada.', ya: 'Hapus', bahaya: true })) setDompet(o => o.filter((_, k) => k !== i)) }} /></div>)}
       <div className="aksi">{['Tunai', 'Rekening', 'Dompet digital'].filter(n => !dompet.some(d => d.nama === n)).map(n => <Btn kecil ikon={Plus} key={n} onClick={() => setDompet(o => [...o, { nama: n, awal: 0 }])}>{n}</Btn>)}<Btn kecil ikon={Plus} onClick={async () => { const n = (await mintaTeks({ judul: 'Nama dompet', contoh: 'BCA', ya: 'Tambah' }))?.trim().slice(0, 24); if (n && !dompet.some(d => d.nama === n)) setDompet(o => [...o, { nama: n, awal: 0 }]) }}>Nama lain</Btn></div>
       {dompet.length > 1 && <p className="redup"><ArrowsLeftRight weight="bold" /> Untuk tarik tunai atau isi saldo, catat dengan jenis “Pindah”.</p>}</Lembar>
-    <Lembar buka={lembar === 'rutin' && rutin.length > 0} tutup={() => setLembar(null)} judul="Dicatat tiap bulan"><ul className="daftar">{rutin.map(r => <li key={r.id}><span className="utama-b"><b>{r.ket || r.kat}</b><small>Tiap tanggal {r.hari}, {rp(r.n)}</small></span><IkonBtn ikon={Trash} label={`Hentikan ${r.ket || r.kat}`} onClick={() => { const dulu = rutin; setRutin(o => o.filter(x => x.id !== r.id)); terhapus('Tidak dicatat otomatis lagi', () => setRutin(dulu)) }} /></li>)}</ul></Lembar>
+    <Lembar buka={lembar === 'rutin' && rutin.length > 0} tutup={() => setLembar(null)} judul="Dicatat tiap bulan"><ul className="daftar">{rutin.map(r => <li key={r.id}><span className="utama-b"><b>{r.ket || r.kat}</b><small>Tiap tanggal {r.hari}, {rp(r.n)}</small></span><IkonBtn ikon={Trash} label={`Hentikan ${r.ket || r.kat}`} onClick={() => { setRutin(o => o.filter(x => x.id !== r.id)); terhapus('Tidak dicatat otomatis lagi', () => setRutin(o => sisipkan(o, r, o.length))) }} /></li>)}</ul></Lembar>
   </>
 }
