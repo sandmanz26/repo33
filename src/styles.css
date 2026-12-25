@@ -18,6 +18,8 @@
 }
 .biru { --c: var(--biru); --dc: #fff } .oranye { --c: var(--oranye); --dc: #15181a } .hijau { --c: var(--hijau); --dc: #fff }
 .kuning { --c: var(--kuning); --dc: #15181a } .merah { --c: var(--merah); --dc: #fff } .grafit { --c: var(--grafit); --dc: #fff } .baja { --c: var(--baja); --dc: #fff } .pasir { --c: var(--pasir); --dc: #15181a }
+/* Garis grafik butuh lebih gelap daripada bidang warnanya supaya terbaca di latar terang. */
+:root:not([data-tema='gelap']) .kuning { --cg: #a87800 } :root:not([data-tema='gelap']) .pasir { --cg: #8d7440 }
 
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent }
 html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none }
