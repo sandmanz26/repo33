@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { SunHorizon, VideoCamera } from '@phosphor-icons/react'
 import { Btn, Catatan, Geser, Kolom, Teks } from '../ui/kit'
 import { Kamera } from '../ui/kamera'
-import { PilihTempat, namaZona, useTempat } from '../ui/tempat'
+import { MintaTempat, PilihTempat, namaZona, useAdaTempat, useTempat } from '../ui/tempat'
 import { izinGerak, perluIzinGerak, useKompas } from '../lib/hp'
 import { hariMatahari, jamZona, matahari } from '../lib/langit'
 import { deklinasi, mataAngin } from '../lib/geo'
@@ -14,7 +14,8 @@ export function Mawar({ putar, children, ukuran = 300 }: { putar: number; childr
   return <svg viewBox="-150 -150 300 300" style={{ width: `min(100%, ${ukuran}px)`, justifySelf: 'center' }} aria-hidden><circle r={146} fill="var(--isian)" /><g style={{ transform: `rotate(${-putar}deg)` }}>{Array.from({ length: 72 }, (_, i) => <path key={i} d={`M0 -146V${i % 18 === 0 ? -126 : i % 2 ? -139 : -134}`} transform={`rotate(${i * 5})`} stroke="var(--tinta)" strokeWidth={i % 18 === 0 ? 3 : 1.2} />)}{['U', 'T', 'S', 'B'].map((h, i) => <text key={h} transform={`rotate(${i * 90}) translate(0 -106) rotate(${putar - i * 90})`} textAnchor="middle" dominantBaseline="central" fontSize={22} fontWeight={800} fill={i ? 'var(--tinta)' : 'var(--bahaya)'}>{h}</text>)}{children}</g></svg>
 }
 const beda = (a: number, b: number) => ((a - b + 540) % 360) - 180
-export default function Matahari() {
+export default function Matahari() { return useAdaTempat() ? <Peta /> : <MintaTempat guna="Arah dan jam matahari berbeda di tiap kota." /> }
+function Peta() {
   const hariIni = useHari(), [t] = useTempat(), [hari, setHari] = useState(hariIni), [menit, setMenit] = useState<number | null>(null), [ar, setAr] = useState(false), [izin, setIzin] = useState(!perluIzinGerak), k = useKompas(ar && izin), nol = Date.parse(hari + 'T00:00:00Z') - t.zona * 36e5, kini = menit === null ? (hari === hariIni ? Date.now() : nol + 12 * 36e5) : nol + menit * 6e4, m = matahari(kini, t.lat, t.lon)
   const h = useMemo(() => { const { siang, di } = hariMatahari(hari, t.lat, t.lon, t.zona); return { siang, terbit: di(-.8333, -1), terbenam: di(-.8333, 1), biruPagi: di(-6, -1), emasPagi0: di(-4, -1), emasPagi1: di(6, -1), emasSore0: di(6, 1), emasSore1: di(-4, 1), biruSore: di(-6, 1), puncak: matahari(siang, t.lat, t.lon) } }, [hari, t]), J = (x: number | null) => (x === null ? 'tidak terjadi' : jamZona(x, t.zona)), jejak = useMemo(() => Array.from({ length: 97 }, (_, i) => { const w = nol + i * 9e5; return { w, i, ...matahari(w, t.lat, t.lon) } }).filter(x => x.tinggi > -1), [nol, t])
   const pol = (az: number, al: number): [number, number] => { const r = 92 * (1 - Math.max(0, al) / 90); return [Math.sin((az * Math.PI) / 180) * r, -Math.cos((az * Math.PI) / 180) * r] }, naik = Math.max(0, m.tinggi), bayang = m.tinggi > .5 ? 1 / Math.tan((m.tinggi * Math.PI) / 180) : null

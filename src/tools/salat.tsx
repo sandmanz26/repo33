@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BellRinging, CalendarBlank, Compass, GearSix } from '@phosphor-icons/react'
 import { Btn, Catatan, Hasil, Kolom, Langkah, Lembar, Pilih, Saklar, useKerja } from '../ui/kit'
-import { PilihTempat, namaZona, useTempat } from '../ui/tempat'
+import { MintaTempat, PilihTempat, namaZona, useAdaTempat, useTempat } from '../ui/tempat'
 import { Mawar } from './matahari'
 import { izinGerak, perluIzinGerak, useKompas } from '../lib/hp'
 import { NAMA_SALAT, URUT_SALAT, hariZona, jadwalSalat, jamZona, matahari } from '../lib/langit'
 import { KABAH, deklinasi, jarak, kiblat } from '../lib/geo'
 import { useStored } from '../lib/store'
-import { LIMA, OPSI_AWAL, jadwalkanSalat, waktuBerikut, type OpsiS } from '../lib/salat'
+import { LIMA, OPSI_AWAL, jadwalkanSalat, pengingatBerikut, waktuBerikut, type OpsiS } from '../lib/salat'
 import { bisaIngatkan, getar, ics } from '../lib/notif'
 import { Penulis, jadiPdf } from '../lib/pdf'
 import { kepala, nomori } from '../lib/laporan'
@@ -15,11 +15,12 @@ import { durasi, geser, num, tambahBulan, tgl } from '../lib/format'
 import type { Berkas } from '../lib/files'
 import { kabar } from '../ui/dialog'
 
-export default function Salat() {
+export default function Salat() { return useAdaTempat() ? <Jadwal /> : <MintaTempat guna="Waktu salat dan arah kiblat berbeda di tiap kota." /> }
+function Jadwal() {
   const [t] = useTempat(), [os, setO] = useStored<Partial<OpsiS>>('salat', {}), o = { ...OPSI_AWAL, ...os }, [tab, setTab] = useState<'waktu' | 'kiblat'>('waktu'), [atur, setAtur] = useState(false), [geserHari, setGeser] = useState(0), [jadi, setJadi] = useState<Berkas[]>([]), [, tik] = useState(0), k = useKerja(), kini = Date.now(), hariIni = hariZona(kini, t.zona), hari = geser(hariIni, geserHari)
   useEffect(() => { const id = setInterval(() => tik(x => x + 1), 1000); return () => clearInterval(id) }, [])
   const kunci = JSON.stringify([os, t]); useEffect(() => { const id = setTimeout(jadwalkanSalat, 600); return () => clearTimeout(id) }, [kunci])
-  const j = useMemo(() => jadwalSalat(hari, t.lat, t.lon, t.zona, o), [hari, kunci]), b = waktuBerikut(t, o, kini) // eslint-disable-line
+  const j = useMemo(() => jadwalSalat(hari, t.lat, t.lon, t.zona, o), [hari, kunci]), b = waktuBerikut(t, o, kini), besok = !!b && hariZona(b.t, t.zona) !== hariIni, ingat = o.ingat.length ? pengingatBerikut(t, o, kini) : null // eslint-disable-line
   const sebulan = () => k.jalan('Menyusun jadwal', async () => {
     const awal = hari.slice(0, 7) + '-01', n = Number(geser(tambahBulan(awal, 1), -1).slice(8)), nm = tgl(awal, { month: 'long', year: 'numeric' }), p = await Penulis.buat(false, 46), W = (p.lebar - 66) / 8; kepala(p, `Waktu salat ${nm}`, [['Tempat', `${t.nama} (${num(t.lat, 3)}, ${num(t.lon, 3)})`], ['Waktu', namaZona(t.zona)], ['Kriteria', `Subuh ${num(o.subuh, 1)}°, Isya ${num(o.isya, 1)}°, ditambah ihtiyat 2 sampai 3 menit`]])
     const baris = (v: string[], bd = false) => { const y = p.y; v.forEach((s, i) => { p.y = y; p.teks(s, { size: 9.5, f: bd ? p.bold : p.reg, x: p.m + (i ? 66 + (i - 1) * W : 0), w: i ? W : 66, lh: 1.2 }) }); p.y -= 2; p.garis(.3, .87); p.y -= 3 }
@@ -28,9 +29,9 @@ export default function Salat() {
   })
   const kalender = () => { const ev = []; for (let d = 0; d < 30; d++) { const h = geser(hariIni, d), s = jadwalSalat(h, t.lat, t.lon, t.zona, o); if (s) for (const w of LIMA) ev.push({ uid: `salat-${h}-${w}`, judul: NAMA_SALAT[w], tgl: h, jam: jamZona(s[w], t.zona).replace('.', ':') }) } setJadi([{ name: 'salat-30-hari.ics', blob: ics(ev) }]) }
   return <><div className="aksi"><PilihTempat /></div><Pilih berjudul label="Bagian" value={tab} on={setTab} opsi={[['waktu', 'Waktu salat'], ['kiblat', 'Arah kiblat']]} />
-    {tab === 'waktu' ? <>{b && !geserHari && <div className="kotak" style={{ textAlign: 'center' }}><p>{NAMA_SALAT[b.w]} pukul <b>{jamZona(b.t, t.zona)}</b></p><div className="nilai-besar" style={{ fontSize: 58 }}>{durasi((b.t - kini) / 1000)}</div></div>}
-      <div className="kotak"><div className="baris-ket" style={{ alignItems: 'center' }}><Btn kecil onClick={() => setGeser(x => x - 1)}>Kemarin</Btn><b style={{ textAlign: 'center' }}>{geserHari ? tgl(hari, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Hari ini'}</b><Btn kecil onClick={() => setGeser(x => x + 1)}>Besok</Btn></div>{j ? <div className="rinci besar-teks" data-testid="jadwal">{URUT_SALAT.map(w => <div key={w} className={b?.w === w && !geserHari ? 'tebal' : ''} style={LIMA.includes(w) ? undefined : { opacity: .75 }}><span>{NAMA_SALAT[w]}</span><b>{jamZona(j[w], t.zona)}</b></div>)}</div> : <Catatan awas>Di lintang ini waktunya tidak bisa dihitung untuk tanggal tersebut.</Catatan>}</div>
-      <div className="kotak">{bisaIngatkan ? <><h2>Ingatkan</h2>{LIMA.map(w => <Saklar key={w} label={NAMA_SALAT[w]} value={o.ingat.includes(w)} on={v => setO({ ...o, ingat: v ? [...o.ingat, w] : o.ingat.filter(x => x !== w) })} />)}{o.ingat.length > 0 && <><Kolom baris label="Lebih awal"><Langkah label="Lebih awal" value={o.sebelum} on={sebelum => setO({ ...o, sebelum })} step={5} max={30} akhiran=" mnt" /></Kolom><p className="redup kecil-teks">Notifikasinya bisa terlambat beberapa menit kalau HP sedang hemat daya. Buka Laci minimal sekali dalam 5 hari supaya jadwalnya diperbarui.</p></>}</> : <Btn ikon={BellRinging} onClick={kalender}>Masukkan 30 hari ke kalender</Btn>}{k.bar ?? <Btn ikon={CalendarBlank} onClick={sebulan}>Jadwal sebulan (PDF)</Btn>}<Btn ikon={GearSix} onClick={() => setAtur(true)}>Kriteria dan koreksi</Btn></div><Hasil files={jadi} dari="salat" />
+    {tab === 'waktu' ? <>{b && !geserHari && <div className="kotak" style={{ textAlign: 'center' }}><p>{NAMA_SALAT[b.w]}{besok ? ' besok,' : ''} pukul <b>{jamZona(b.t, t.zona)}</b></p><div className="nilai-besar" style={{ fontSize: 58 }}>{durasi((b.t - kini) / 1000)}</div></div>}
+      <div className="kotak"><div className="baris-ket" style={{ alignItems: 'center' }}><Btn kecil onClick={() => setGeser(x => x - 1)}>Kemarin</Btn><b style={{ textAlign: 'center' }}>{geserHari ? tgl(hari, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Hari ini'}</b><Btn kecil onClick={() => setGeser(x => x + 1)}>Besok</Btn></div>{j ? <div className="rinci besar-teks" data-testid="jadwal">{URUT_SALAT.map(w => <div key={w} className={b?.w === w && !geserHari && !besok ? 'tebal' : ''} style={LIMA.includes(w) ? undefined : { opacity: .75 }}><span>{NAMA_SALAT[w]}</span><b>{jamZona(j[w], t.zona)}</b></div>)}</div> : <Catatan awas>Di lintang ini waktunya tidak bisa dihitung untuk tanggal tersebut.</Catatan>}</div>
+      <div className="kotak">{bisaIngatkan ? <><h2>Ingatkan</h2>{LIMA.map(w => <Saklar key={w} label={NAMA_SALAT[w]} value={o.ingat.includes(w)} on={v => setO({ ...o, ingat: v ? [...o.ingat, w] : o.ingat.filter(x => x !== w) })} />)}{o.ingat.length > 0 && <><Kolom baris label="Lebih awal"><Langkah label="Lebih awal" value={o.sebelum} on={sebelum => setO({ ...o, sebelum })} step={5} max={30} akhiran=" mnt" /></Kolom>{ingat && <p data-testid="pengingat">Pengingat berikutnya: <b>{NAMA_SALAT[ingat.w]}, {hariZona(ingat.t, t.zona) === hariIni ? 'hari ini' : 'besok'} {jamZona(ingat.t, t.zona)}</b></p>}<p className="redup kecil-teks">Notifikasinya bisa terlambat beberapa menit kalau HP sedang hemat daya. Buka Laci minimal sekali dalam 5 hari supaya jadwalnya diperbarui.</p></>}</> : <Btn ikon={BellRinging} onClick={kalender}>Masukkan 30 hari ke kalender</Btn>}{k.bar ?? <Btn ikon={CalendarBlank} onClick={sebulan}>Jadwal sebulan (PDF)</Btn>}<Btn ikon={GearSix} onClick={() => setAtur(true)}>Kriteria dan koreksi</Btn></div><Hasil files={jadi} dari="salat" />
       <Catatan>Dihitung dengan kriteria Kementerian Agama, tetapi bukan jadwal resminya. Bisa berbeda sekitar 1 menit.{t.gps && t.zona !== -new Date().getTimezoneOffset() / 60 && ' Zona waktu HP sudah berubah; ketuk tempat untuk memperbarui.'}</Catatan></> : <Kiblat />}
     <Lembar buka={atur} tutup={() => setAtur(false)} judul="Kriteria dan koreksi"><Pilih label="Sudut Subuh" value={o.subuh} on={subuh => setO({ ...o, subuh })} opsi={[[20, '20° (Kemenag, NU)'], [18, '18° (Muhammadiyah)']]} /><Pilih label="Asar" value={o.bayangan} on={bayangan => setO({ ...o, bayangan })} opsi={[[1, 'Syafii'], [2, 'Hanafi']]} /><h2>Koreksi menit</h2><p className="redup">Samakan dengan jadwal masjid di dekatmu kalau ada selisih.</p>{LIMA.map(w => <Kolom key={w} baris label={NAMA_SALAT[w]}><Langkah label={NAMA_SALAT[w]} value={o.koreksi[w] ?? 0} on={n => setO({ ...o, koreksi: { ...o.koreksi, [w]: n } })} min={-15} max={15} akhiran=" m" /></Kolom>)}<Btn jenis="utama" onClick={() => setAtur(false)}>Selesai</Btn></Lembar></>
 }

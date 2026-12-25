@@ -3,7 +3,10 @@ export interface Barang { id: string; nama: string; kode: string; jual: number; 
 export interface Mutasi { id: string; b: string; t: number; n: number; jns: 'masuk' | 'keluar' | 'opname' | 'jual' | 'batal'; ket: string; sisa: number }
 export interface Baris { b?: string; nama: string; n: number; harga: number; modal: number; satuan: string }
 export interface Jual { id: string; no: number; t: number; isi: Baris[]; diskon: number; total: number; bayar: number; cara: 'tunai' | 'qris' | 'transfer' | 'kasbon'; pelanggan: string; batal?: boolean; tutup?: string }
-export interface Bayaran { id: string; pelanggan: string; n: number; t: number }
+/** n minus berarti utang lama yang dicatat tanpa penjualan. */
+export interface Bayaran { id: string; pelanggan: string; n: number; t: number; cara?: 'tunai' | 'transfer' }
+/** "Pak Joko" dan "pak  joko" adalah orang yang sama. */
+export const kunciOrang = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
 const bulat = (n: number) => Math.round(n * 1000) / 1000
 
 /** Satu-satunya jalan mengubah stok: jumlah barang dan catatan mutasinya selalu berubah bersama. */
@@ -17,15 +20,16 @@ export const cariKode = (bs: Barang[], k: string) => bs.find(b => b.kode && b.ko
 export const subtotal = (isi: Baris[]) => isi.reduce((a, x) => a + Math.round(x.n * x.harga), 0)
 /** Uang pas dan pecahan yang wajar disodorkan pembeli. */
 export function pecahan(total: number) { const o = new Set([total]); for (const p of [5000, 10_000, 20_000, 50_000, 100_000]) o.add(Math.ceil(total / p) * p); return [...o].filter(x => x > 0).sort((a, b) => a - b).slice(0, 6) }
-/** Laba dihitung dari harga modal saat barang itu terjual, bukan harga modal sekarang. */
+/** Laba dihitung dari harga modal saat barang itu terjual, bukan harga modal sekarang. Barang tanpa harga modal tidak dihitung untung semuanya, melainkan disebutkan terpisah. */
 export function ringkas(js: Jual[]) {
-  const s = js.filter(j => !j.batal), omzet = s.reduce((a, j) => a + j.total, 0), modal = s.reduce((a, j) => a + j.isi.reduce((b, x) => b + Math.round(x.n * x.modal), 0), 0), cara = { tunai: 0, qris: 0, transfer: 0, kasbon: 0 }, laku = new Map<string, { n: number; rp: number }>()
+  const s = js.filter(j => !j.batal), omzet = s.reduce((a, j) => a + j.total, 0), tanpaModal = new Set<string>(), adaModal = s.some(j => j.isi.some(x => x.modal > 0)), laba = Math.round(s.reduce((a, j) => { const sub = subtotal(j.isi), sisa = sub ? j.total / sub : 0; return a + j.isi.reduce((b, x) => { if (!x.modal) { tanpaModal.add(x.nama); return b } return b + Math.round(x.n * x.harga) * sisa - Math.round(x.n * x.modal) }, 0) }, 0)), cara = { tunai: 0, qris: 0, transfer: 0, kasbon: 0 }, laku = new Map<string, { n: number; rp: number }>()
   for (const j of s) { cara[j.cara] += j.total; for (const x of j.isi) { const l = laku.get(x.nama) ?? { n: 0, rp: 0 }; laku.set(x.nama, { n: bulat(l.n + x.n), rp: l.rp + Math.round(x.n * x.harga) }) } }
-  return { n: s.length, omzet, laba: omzet - modal, cara, laku: [...laku].map(([nama, v]) => ({ nama, ...v })).sort((a, b) => b.rp - a.rp) }
+  return { n: s.length, omzet, laba, adaModal, tanpaModal: tanpaModal.size, cara, laku: [...laku].map(([nama, v]) => ({ nama, ...v })).sort((a, b) => b.rp - a.rp) }
 }
 export function utang(js: Jual[], bs: Bayaran[]) {
-  const o = new Map<string, number>(); for (const j of js) if (!j.batal && j.cara === 'kasbon') o.set(j.pelanggan, (o.get(j.pelanggan) ?? 0) + j.total); for (const b of bs) o.set(b.pelanggan, (o.get(b.pelanggan) ?? 0) - b.n)
-  return [...o].filter(([, n]) => n !== 0).map(([nama, n]) => ({ nama, n })).sort((a, b) => b.n - a.n)
+  const o = new Map<string, { nama: string; n: number; sejak: number }>(), t = (nama: string, n: number, w: number) => { const k = kunciOrang(nama), x = o.get(k); if (!x) o.set(k, { nama: nama.trim(), n, sejak: w }); else { x.n += n; if (n > 0) x.sejak = Math.min(x.sejak, w) } }
+  for (const j of js) if (!j.batal && j.cara === 'kasbon') t(j.pelanggan, j.total, j.t); for (const b of [...bs].sort((a, b) => a.n - b.n)) t(b.pelanggan, -b.n, b.t)
+  return [...o.values()].filter(x => x.n !== 0).sort((a, b) => b.n - a.n)
 }
 export interface Toko { nama: string; alamat: string; telp: string; kaki: string; qris?: string; lebar: 32 | 48 }
 /** Struk teks selebar kertas thermal: 32 huruf untuk 58 mm, 48 untuk 80 mm. */

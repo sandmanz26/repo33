@@ -10,6 +10,8 @@ export const LIMA: Waktu[] = ['subuh', 'zuhur', 'asar', 'magrib', 'isya']
 export interface OpsiS { subuh: number; isya: number; bayangan: 1 | 2; koreksi: Partial<Record<Waktu, number>>; ingat: Waktu[]; sebelum: number }
 export const OPSI_AWAL: OpsiS = { subuh: 20, isya: 18, bayangan: 1, koreksi: {}, ingat: [], sebelum: 0 }
 export const waktuBerikut = (t: Tempat, o: OpsiS, kini = Date.now()) => { for (const d of [0, 1]) { const j = jadwalSalat(geser(hariZona(kini, t.zona), d), t.lat, t.lon, t.zona, o); if (!j) return null; const w = LIMA.find(x => j[x] > kini); if (w) return { w, t: j[w] } } return null }
+/** Bunyi pengingat berikutnya, hanya dari salat yang diminta dan sudah dikurangi menit lebih awalnya. */
+export const pengingatBerikut = (t: Tempat, o: OpsiS, kini = Date.now()) => { for (const d of [0, 1]) { const j = jadwalSalat(geser(hariZona(kini, t.zona), d), t.lat, t.lon, t.zona, o); if (!j) return null; const w = LIMA.find(x => o.ingat.includes(x) && j[x] - o.sebelum * 6e4 > kini); if (w) return { w, t: j[w] - o.sebelum * 6e4 } } return null }
 /** Pengingat dijadwalkan 6 hari ke depan karena jamnya bergeser tiap hari. Diperpanjang setiap kali aplikasi dibuka. */
 let antreIngat: Promise<unknown> = Promise.resolve()
 export const jadwalkanSalat = () => (antreIngat = antreIngat.then(async () => {

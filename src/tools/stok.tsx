@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowDown, ArrowUp, Barcode, ClipboardText, Export, PencilSimple, Plus, QrCode, Warning } from '@phosphor-icons/react'
 import { AmbilBerkas, Angka2, Btn, Catatan, Desimal, Hasil, Kolom, Kosong, Lembar, Pilih, Teks, useKerja } from '../ui/kit'
 import { Package } from '@phosphor-icons/react'
@@ -11,7 +11,7 @@ import { useHari } from '../lib/hari'
 import { berkasCsv, jam, num, parseTabel, rp, selisih, tgl, ymd } from '../lib/format'
 import { Penulis, jadiPdf } from '../lib/pdf'
 import { getar } from '../lib/notif'
-import type { Berkas } from '../lib/files'
+import { adaTitipan, ambilTitipan, type Berkas } from '../lib/files'
 import { kabar, tanya, terhapus } from '../ui/dialog'
 
 const JNS = { masuk: 'Masuk', keluar: 'Keluar', opname: 'Penyesuaian opname', jual: 'Terjual', batal: 'Penjualan dibatalkan' }
@@ -19,6 +19,7 @@ const isiLabel = (b: Barang) => b.kode || 'LACI-' + b.id
 export default function StokBarang() {
   const hari = useHari(), [bs, setBs] = useStored<Barang[]>('toko-barang', []), [ms] = useStored<Mutasi[]>('toko-mutasi', []), [q, setQ] = useState(''), [saring, setSaring] = useState<'semua' | 'tipis' | 'exp'>('semua'), [form, setForm] = useState<Barang | null>(null), [buka, setBuka] = useState<string | null>(null), [scan, setScan] = useState(false), [n, setN] = useState(1), [ket, setKet] = useState(''), [op, setOp] = useStored<Record<string, { n: number; /** stok menurut catatan saat dihitung */ catat: number }> | null>('toko-opname', null), [jadi, setJadi] = useState<Berkas[]>([]), k = useKerja()
   const tipis = menipis(bs), exp = bs.filter(b => b.kedaluwarsa && b.stok > 0 && selisih(hari, b.kedaluwarsa) <= 30), x = bs.find(b => b.id === buka), riwayat = useMemo(() => (buka ? ms.filter(m => m.b === buka).slice(-30).reverse() : []), [ms, buka])
+  useEffect(() => { if (op && adaTitipan()) { ambilTitipan(); kabar('Selesaikan opname dulu, lalu bagikan lagi berkasnya.', true) } }, []) // eslint-disable-line
   const tampil = (saring === 'tipis' ? tipis : saring === 'exp' ? exp : bs).filter(b => !q || `${b.nama} ${b.kode} ${b.kat} ${b.lokasi}`.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.nama.localeCompare(b.nama, 'id'))
   const lihat = (b: Barang) => { setBuka(b.id); setN(1); setKet('') }, cari = (kode: string) => cariKode(bs, kode) ?? bs.find(b => 'LACI-' + b.id === kode)
   const gerak = (tanda: 1 | -1) => { if (!x || !n) return; ubahStok([{ b: x.id, n: tanda * n, jns: tanda > 0 ? 'masuk' : 'keluar', ket }]); getar(); kabar(`${x.nama}: ${tanda > 0 ? '+' : '−'}${num(n, 3)} ${x.satuan}`); setN(1); setKet('') }
@@ -43,8 +44,8 @@ export default function StokBarang() {
     {bs.length ? <><Angka2 data={[['Nilai stok (modal)', rp(bs.reduce((a, b) => a + (b.tanpaStok ? 0 : Math.max(0, b.stok) * b.modal), 0)), 'besar'], ['Jenis barang', num(bs.length)], ['Perlu diisi ulang', num(tipis.length)]]} />
       <div className="kotak"><Kolom label="Cari"><Teks type="search" value={q} on={setQ} placeholder="Nama, kode, rak, atau kategori" /></Kolom><Pilih berjudul label="Tampilkan" value={saring} on={setSaring} opsi={[['semua', 'Semua'], ['tipis', `Menipis ${tipis.length}`], ['exp', `Hampir kedaluwarsa ${exp.length}`]]} />
         <ul className="daftar">{tampil.slice(0, 200).map(b => <li key={b.id}><button type="button" className="utama-b" onClick={() => lihat(b)}><b>{b.nama}</b><small>{[b.jual > 0 && rp(b.jual), b.lokasi, b.kedaluwarsa && selisih(hari, b.kedaluwarsa) <= 30 && `Kedaluwarsa ${tgl(b.kedaluwarsa)}`].filter(Boolean).join(', ') || b.kat || b.kode || 'Tanpa kode'}</small></button><span className="nilai" style={b.min > 0 && b.stok <= b.min ? { color: 'var(--bahaya)' } : undefined}>{b.tanpaStok ? 'Jasa' : `${num(b.stok, 3)} ${b.satuan}`}</span></li>)}</ul>{!tampil.length && <p className="redup">Tidak ada yang cocok.</p>}{tampil.length > 200 && <p className="redup">Menampilkan 200 dari {tampil.length}. Persempit dengan pencarian.</p>}</div>
-      <div className="kotak"><h2>Lainnya</h2>{k.bar ?? <><Btn ikon={ClipboardText} onClick={() => setOp({})}>Mulai opname</Btn><Btn ikon={QrCode} onClick={() => label(tampil)}>Cetak label QR, {tampil.length} barang</Btn><Btn ikon={Export} onClick={ekspor}>Ekspor CSV</Btn></>}<AmbilBerkas ringkas terima={['lain']} label="Impor CSV" on={([f]) => impor(f)} /></div></>
-      : <><Kosong ikon={Package} judul="Belum ada barang">Pindai barcode kemasan pertama, atau isi manual. Daftarnya langsung bisa dipakai di Kasir.</Kosong><div className="kotak"><h2>Sudah punya daftarnya?</h2><p className="redup">Simpan dari Excel sebagai CSV dengan kolom Nama, Kode, Harga jual, Harga modal, Stok, Minimum, dan Satuan.</p><AmbilBerkas ringkas terima={['lain']} label="Impor CSV" on={([f]) => impor(f)} /></div></>}
+      <div className="kotak"><h2>Lainnya</h2>{k.bar ?? <><Btn ikon={ClipboardText} onClick={() => setOp({})}>Mulai opname</Btn><Btn ikon={QrCode} onClick={() => label(tampil)}>Cetak label QR, {tampil.length} barang</Btn><Btn ikon={Export} onClick={ekspor}>Ekspor CSV</Btn></>}<AmbilBerkas titipan ringkas terima={['lain']} label="Impor CSV" on={([f]) => impor(f)} /></div></>
+      : <><Kosong ikon={Package} judul="Belum ada barang">Pindai barcode kemasan pertama, atau isi manual. Daftarnya langsung bisa dipakai di Kasir.</Kosong><div className="kotak"><h2>Sudah punya daftarnya?</h2><p className="redup">Simpan dari Excel sebagai CSV dengan kolom Nama, Kode, Harga jual, Harga modal, Stok, Minimum, dan Satuan.</p><AmbilBerkas titipan ringkas terima={['lain']} label="Impor CSV" on={([f]) => impor(f)} /></div></>}
     <Hasil files={jadi} dari="stok" />{formulir}
     <Lembar buka={scan} tutup={() => setScan(false)} judul="Pindai barang">{scan && <><Pemindai on={kode => { getar(); setScan(false); const b = cari(kode); if (b) lihat(b); else { kabar('Barang belum terdaftar. Isi datanya.'); setForm(barangKosong(kode)) } }} /></>}</Lembar>
     <Lembar buka={!!x && !form} tutup={() => setBuka(null)} judul={x?.nama ?? ''}>{x && <><div className="baris-ket" style={{ alignItems: 'center' }}>{x.foto && <span style={{ width: 72 }}><Foto k={x.foto} /></span>}<div style={{ flex: 1 }}>{x.tanpaStok ? <p>Stok tidak dihitung.</p> : <p><b style={{ fontSize: 34, letterSpacing: '-.03em' }}>{num(x.stok, 3)}</b> {x.satuan}</p>}<p className="redup">{[x.kode, x.lokasi, x.jual && `Jual ${rp(x.jual)}`, x.modal && `Modal ${rp(x.modal)}`].filter(Boolean).join(', ')}</p></div><Btn kecil ikon={PencilSimple} onClick={() => setForm(x)}>Ubah</Btn></div>

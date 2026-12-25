@@ -11,6 +11,13 @@ export type Ikon = React.ComponentType<{ size?: number | string; weight?: 'regul
 export function Btn({ ikon: I, children, jenis = '', kecil, penuh, ...p }: { ikon?: Ikon; jenis?: '' | 'utama' | 'bahaya' | 'polos'; kecil?: boolean; penuh?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" {...p} className={`btn ${jenis} ${kecil ? 'kecil' : ''} ${penuh ? 'penuh' : ''} ${p.className ?? ''}`}>{I && <I size={kecil ? 18 : 20} weight="bold" />}{children}</button>
 }
+/** Harus ditahan sebentar, untuk tindakan yang tidak boleh terpicu sentuhan tak sengaja di saku. Papan ketik dan pembaca layar cukup menekan sekali. */
+export function BtnTahan({ on, children, lama = 900, ...p }: { on: () => void; lama?: number } & Omit<Parameters<typeof Btn>[0], 'onClick'>) {
+  const [t, setT] = useState(false), id = useRef<ReturnType<typeof setTimeout>>(undefined), jadi = useRef(false)
+  const lepas = () => { clearTimeout(id.current); setT(false) }; useEffect(() => () => clearTimeout(id.current), [])
+  return <Btn {...p} className={'tahan' + (t ? ' ditahan' : '')} style={{ ...p.style, '--lama': lama + 'ms' } as React.CSSProperties} onContextMenu={e => e.preventDefault()} onPointerDown={() => { jadi.current = false; setT(true); clearTimeout(id.current); id.current = setTimeout(() => { jadi.current = true; setT(false); on() }, lama) }} onPointerUp={lepas} onPointerLeave={lepas} onPointerCancel={lepas}
+    onClick={e => { if (e.detail === 0 && !jadi.current) on(); else if (!jadi.current) kabar('Tahan tombolnya sebentar.') }}>{children}</Btn>
+}
 export function IkonBtn({ ikon: I, label, ...p }: { ikon: Ikon; label: string } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" {...p} className={'ikon-btn ' + (p.className ?? '')} aria-label={label} title={label}><I size={20} weight="bold" /></button>
 }
@@ -60,8 +67,8 @@ export function Saklar({ label, hint, value, on }: { label: string; hint?: strin
 export function Geser({ label, value, on, min, max, step = 1, tampil }: { label: string; value: number; on: (v: number) => void; min: number; max: number; step?: number; tampil?: string }) {
   return <label className="kolom"><span className="lbl geser-lbl">{label}<output>{tampil ?? num(value, 2)}</output></span><input type="range" min={min} max={max} step={step} value={value} onChange={e => on(Number(e.target.value))} style={{ '--p': `${((value - min) / (max - min)) * 100}%` } as React.CSSProperties} /></label>
 }
-export function Kosong({ ikon: I, judul, children }: { ikon: Ikon; judul: string; children?: ReactNode }) {
-  return <div className="kosong"><I size={40} weight="duotone" /><b>{judul}</b><p>{children}</p></div>
+export function Kosong({ ikon: I, judul, children, aksi }: { ikon: Ikon; judul: string; children?: ReactNode; aksi?: ReactNode }) {
+  return <div className="kosong"><I size={40} weight="duotone" /><b>{judul}</b><p>{children}</p>{aksi}</div>
 }
 export function Catatan({ children, awas }: { children: ReactNode; awas?: boolean }) {
   return <div className={'catatan' + (awas ? ' awas' : '')}>{awas ? <Warning size={20} weight="fill" /> : <Info size={20} weight="bold" />}<div>{children}</div></div>
@@ -78,14 +85,14 @@ export function Lembar({ buka, tutup, judul, children }: { buka: boolean; tutup:
 
 const TERIMA: Record<Jenis, string> = { pdf: 'application/pdf,.pdf', gambar: 'image/*,.heic,.heif', audio: 'audio/*', video: 'video/*', lain: '*/*' }
 const SEBUT: Record<Jenis, string> = { pdf: 'PDF', gambar: 'foto', audio: 'audio', video: 'video', lain: 'berkas' }
-export function AmbilBerkas({ terima, banyak, on, label, kamera, ringkas }: { terima: Jenis[]; banyak?: boolean; on: (f: File[]) => void; label?: string; kamera?: boolean; ringkas?: boolean }) {
+export function AmbilBerkas({ terima, banyak, on, label, kamera, ringkas, titipan }: { terima: Jenis[]; banyak?: boolean; on: (f: File[]) => void; label?: string; kamera?: boolean; ringkas?: boolean; /** Tombol kecil yang tetap menerima berkas kiriman dari menu Bagikan. */ titipan?: boolean }) {
   const inp = useRef<HTMLInputElement>(null), cam = useRef<HTMLInputElement>(null), [seret, setSeret] = useState(false), sekali = useRef(false)
   const masuk = (fs: File[]) => {
     const ok = fs.filter(f => terima.includes('lain') || terima.includes(jenis(f)))
     if (ok.length < fs.length) kabar(`${fs.length - ok.length} berkas dilewati. Alat ini menerima ${terima.map(t => SEBUT[t]).join(' dan ')}.`, true)
     if (ok.length) on(banyak ? ok : ok.slice(0, 1))
   }
-  useEffect(() => { if (sekali.current || ringkas) return; sekali.current = true; const t = ambilTitipan(); if (t) masuk(t) }, []) // eslint-disable-line
+  useEffect(() => { if (sekali.current || (ringkas && !titipan)) return; sekali.current = true; const t = ambilTitipan(); if (t) masuk(t) }, []) // eslint-disable-line
   const teks = label ?? `Pilih ${terima.map(t => SEBUT[t]).join(' atau ')}`
   const input = <><input ref={inp} hidden type="file" data-testid="berkas" accept={terima.map(t => TERIMA[t]).join(',')} multiple={banyak} onChange={e => { masuk([...(e.target.files ?? [])]); e.target.value = '' }} />
     {kamera && <input ref={cam} hidden type="file" accept="image/*" capture="environment" onChange={e => { masuk([...(e.target.files ?? [])]); e.target.value = '' }} />}</>

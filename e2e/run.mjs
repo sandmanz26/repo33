@@ -23,6 +23,7 @@ class Hp {
   t(nama, exact = true) { return this.p.getByRole('button', { name: nama, exact }) }
   id(t) { return this.p.locator(`[data-testid="${t}"]:not([style*="display: none"] *)`) }
   klik(nama, exact) { return this.t(nama, exact).first().click() }
+  tahan(nama) { return this.t(nama).first().click({ delay: 1100 }) }
   opsi(nama) { return this.p.getByRole('radio', { name: nama, exact: typeof nama === 'string' }).first().click() }
   kolom(label) { return this.p.locator('label.kolom').filter({ has: this.p.locator('.lbl').getByText(label, { exact: true }) }).locator('input, textarea').first() }
   isi(label, v) { return this.kolom(label).fill(String(v)) }

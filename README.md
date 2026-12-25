@@ -55,7 +55,7 @@ npm test
 npm run build && npm run e2e
 ```
 
-`npm test` memeriksa hitungan: pajak, KPR, patungan, enkripsi, kode TOTP (vektor RFC 6238), siklus, deteksi kertas dan nada, waktu salat, posisi matahari, jarak dan luas GPS, detak, lembur, stok, dan ukur dari foto. `npm run e2e` menjalankan 64 alat dan 23 skenario bug yang pernah terjadi (GPS, gerak, dan kamera dipalsukan) dengan berkas nyata di Chromium, membuka hasilnya lagi untuk diperiksa, dan gagal kalau ada satu pun permintaan ke luar aplikasi.
+`npm test` memeriksa hitungan: pajak, KPR, patungan, enkripsi, kode TOTP (vektor RFC 6238), siklus, deteksi kertas dan nada, waktu salat, posisi matahari, jarak dan luas GPS, detak, lembur, stok, dan ukur dari foto. `npm run e2e` menjalankan 64 alat dan 31 skenario bug yang pernah terjadi (GPS, gerak, dan kamera dipalsukan) dengan berkas nyata di Chromium, membuka hasilnya lagi untuk diperiksa, dan gagal kalau ada satu pun permintaan ke luar aplikasi.
 
 Bagian native (perekam latar, menu Bagikan, pintasan ikon) diuji di emulator Android pada setiap push. Untuk menjalankannya di HP sendiri yang tersambung USB, pasang APK debug dulu, lalu:
 

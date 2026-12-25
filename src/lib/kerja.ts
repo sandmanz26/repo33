@@ -23,7 +23,7 @@ export function periode(hari: string, mulai: number, mundur = 0): [string, strin
 }
 
 /* ---- BBM ---- */
-export interface Isi { id: string; hari: string; odo: number; liter: number; rp: number; penuh: boolean; kend: string }
+export interface Isi { id: string; hari: string; odo: number; liter: number; rp: number; penuh: boolean; kend: string; foto?: string[]; /** tidak ditagihkan ke kantor */ pribadi?: boolean }
 /** Konsumsi hanya benar dari pengisian penuh ke pengisian penuh berikutnya. Pengisian sebagian di antaranya ikut dijumlah. */
 export function konsumsi(l: Isi[]) {
   const s = l.filter(x => x.odo > 0 && x.liter > 0).sort((a, b) => a.odo - b.odo || selisih(b.hari, a.hari)), o: { id: string; km: number; liter: number; kml: number }[] = []; let dari: number | null = null, liter = 0

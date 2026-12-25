@@ -58,6 +58,8 @@ Waktu salat memakai kriteria yang lazim dipakai Kemenag: Subuh 20°, Isya 18°, 
 
 Upah lembur mengikuti PP 35/2021: 1/173 upah sebulan per jam, 1,5 kali untuk jam pertama dan 2 kali untuk jam berikutnya pada hari kerja, dengan tarif sendiri untuk hari libur.
 
+Tanggal merah 2026 dan 2027 ditulis dari paket [`holidays`](https://pypi.org/project/holidays/) 0.111 dan jumlahnya dicocokkan dengan pemberitaan SKB 3 Menteri (No. 1497, 2, dan 5 Tahun 2025; No. 1205, 3, dan 2 Tahun 2026). Naskah SKB-nya sendiri belum dibuka. Cuti bersama tidak dihitung libur, karena di perusahaan swasta cuti bersama memotong cuti tahunan. Setiap hari bisa diubah dengan tangan, dan daftarnya perlu ditambah setiap tahun.
+
 ## Yang diminta orang tetapi tidak dibuat
 
 | Permintaan | Kenapa tidak |

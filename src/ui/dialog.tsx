@@ -22,7 +22,7 @@ export function DialogHost() {
   }, [])
   useEffect(() => { if (q) ref.current?.showModal() }, [q])
   // Popover naik ke lapisan teratas, jadi pesan tetap terlihat walau ada lembar yang sedang terbuka.
-  useEffect(() => { const h = host.current; if (!h?.showPopover) return; if (h.matches(':popover-open')) h.hidePopover(); if (t) h.showPopover() }, [t])
+  useEffect(() => { const h = host.current; if (!h?.showPopover) return; if (h.matches(':popover-open')) h.hidePopover(); if (t) { h.classList.toggle('di-atas', !!document.querySelector('dialog[open]')); h.showPopover() } }, [t])
   useEffect(() => { if (!t) return; const id = setTimeout(() => setT(null), t.salah || t.urung ? 6500 : 3200); return () => clearTimeout(id) }, [t])
   const tutup = (v: string | null) => { ref.current?.close(); q?.selesai(v); setQ(null) }
   return <>

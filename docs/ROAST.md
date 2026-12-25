@@ -61,9 +61,43 @@ Uji untuk tabel ini juga menangkap perbaikan yang belum benar: percobaan pertama
 | "Pengingat" | Hanya otomatis di aplikasi Android. Di web, pengingatnya lewat kalender |
 | Sensor mosaik | Untuk angka dan teks, aplikasi menyarankan blok hitam |
 
+## Ronde 4: 22 alat khusus HP, berburu data hilang dan salah hitung
+
+Seorang peninjau membaca kode alat-alat baru. Ditemukan 20 cacat. Yang terberat:
+
+| Temuan | Perbaikan |
+|---|---|
+| Rute, rekaman, struk, perjalanan, dan catatan tidur hilang kalau aplikasi tertutup di antara dua layar | Disimpan dulu, baru layar berikutnya muncul |
+| Barang timbangan di kasir salah hitung, dan diskon terbawa ke pembeli berikutnya | Diperbaiki dan dijaga uji |
+| Opname menimpa penjualan yang terjadi sesudah barang dihitung | Yang disimpan adalah selisihnya, bukan angkanya |
+| Tanda terima menulis "uang diterima" padahal barangnya ditolak | Tidak lagi |
+| Catatan gagal dibaca, tetapi pesannya tidak pernah tampil, dan fotonya ikut disapu | Peringatan tetap di atas layar, dan tidak ada yang dihapus |
+
+## Ronde 5: dicoba sebagai pemilik warung, mandor, sales, dan pelari
+
+| Temuan | Perbaikan |
+|---|---|
+| Waktu salat langsung memakai Jakarta tanpa bertanya | Tempat ditanyakan dulu |
+| Barang tanpa harga modal dihitung untung 100% | Tidak ikut dihitung, dan jumlahnya disebutkan |
+| "Pak Joko" dan "pak joko" menjadi dua orang yang berutang | Digabung, dengan riwayat belanja dan bayar per orang |
+| Tidak ada tempat untuk utang dari buku lama, atau uang yang diambil dari laci | Tambah utang lama, dan uang keluar di tutup kasir |
+| Pengaturan "58 mm" dan "80 mm" memberi kesan bisa mencetak ke printer | Namanya diganti, dan dikatakan belum bisa |
+| Tombol Selesai lari tersentuh di saku | Harus ditahan, dan layarnya bisa dikunci |
+| Tanggal merah dihitung sebagai hari kerja biasa | Libur nasional 2026 dan 2027 dikenali sendiri |
+| Laporan ke kantor hanya bisa per kilometer dan harus ada struk | Bisa sesuai nota BBM, dan bisa tanpa struk |
+| Salah ketik di foto bukti tidak bisa dibetulkan | Dicap ulang dari foto asli, dan waktu pembetulannya tercatat |
+| "bon", "geotag", "senter", dan "foto ada jam nya" tidak menemukan alat yang tepat | Kata kunci ditambah dan dikunci dengan uji |
+
+## Ronde 6: dijalankan di Android
+
+APK dipasang di emulator Android 14 setiap ada push. Rekaman suara dan rute tetap berjalan dengan layar mati, dan rute selamat walau prosesnya dimatikan paksa.
+
 ## Yang masih lemah
 
-- **Belum diuji di HP nyata.** Semua uji berjalan di Chromium desktop. APK berhasil dibangun, tetapi belum dipasang di perangkat.
+- **Belum diuji di HP nyata.** Yang ada baru Chromium desktop dan emulator Android. Emulator tidak bisa membuktikan kamera, senter, kompas, sidik jari, ketelitian GPS, dan penghemat baterai tiap merek.
+- **Dengkur, detak jantung, dan ukur dari foto** belum dibandingkan dengan alat ukur sungguhan.
+- **Belum bisa mencetak ke printer struk.**
+- **Tanggal merah** hanya lengkap sampai 2027.
 - **HEIC, H.264, dan AAC** bergantung pada dekoder perangkat, dan belum diuji dengan berkas dari iPhone.
 - **Hapus latar** kalah rapi dari remove.bg untuk rambut tipis. Karena itu ada kuas perapi.
 - **Beberapa tabel pajak dan BPJS** perlu diperbarui saat aturannya berubah.

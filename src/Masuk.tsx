@@ -4,12 +4,13 @@ import { jenis, native, titip } from './lib/files'
 import { Hp, ambilBerkasLokal } from './lib/hp'
 import { pergi } from './lib/router'
 import { bytes } from './lib/format'
-import { Lembar } from './ui/kit'
+import { Btn, Lembar } from './ui/kit'
 import { kabar } from './ui/dialog'
 
 /** Berkas dan pintasan yang datang dari luar aplikasi: menu Bagikan, dan tekan lama ikon Laci. */
 export function Masuk() {
-  const [f, setF] = useState<File[]>([])
+  const [f, setF] = useState<File[]>([]), [semua, setSemua] = useState(false)
+  useEffect(() => setSemua(false), [f])
   useEffect(() => {
     if (native) {
       const h = [
@@ -29,9 +30,9 @@ export function Masuk() {
       setF(o); if (!o.length) kabar('Tidak ada berkas yang diterima.', true)
     })().catch(() => kabar('Berkasnya gagal dibuka. Coba bagikan sekali lagi.', true))
   }, [])
-  const l = f.length ? alatUntuk([...new Set(f.map(jenis))]) : []
+  const l = f.length ? alatUntuk([...new Set(f.map(jenis))], f.map(x => x.name)) : [], tampil = semua ? l : l.slice(0, 4), cadangan = f.length === 1 && /\.laci$/i.test(f[0].name)
   return <Lembar buka={f.length > 0} tutup={() => setF([])} judul={f.length > 1 ? `${f.length} berkas diterima` : 'Berkas diterima'}>
     <p className="redup" style={{ overflowWrap: 'anywhere' }}>{f.length === 1 ? f[0].name + ', ' : 'Total '}{bytes(f.reduce((a, x) => a + x.size, 0))}. Mau diapakan?</p>
-    {l.length ? <div className="daftar-alat">{l.map(a => <button type="button" key={a.id} className={'petak ' + warnaKat(a.kat)} onClick={() => { titip(f.map(x => ({ name: x.name, blob: x }))); setF([]); const r = 'alat/' + a.id; if (location.hash.endsWith(r)) { pergi('laci', true); setTimeout(() => pergi(r), 60) } else pergi(r) }}><span className="cip"><a.ikon size={22} weight="bold" /></span><span>{a.nama}<small>{a.singkat}</small></span></button>)}</div> : <p>{f.length > 1 ? 'Tidak ada alat yang menerima semua jenis berkas ini sekaligus. Bagikan satu jenis dulu.' : 'Belum ada alat untuk jenis berkas ini.'}</p>}
+    {cadangan ? <><p>Ini cadangan Laci. Pulihkan lewat Data & info, lalu pilih berkas yang sama.</p><Btn jenis="utama" onClick={() => { setF([]); pergi('atur', true) }}>Buka Data & info</Btn></> : l.length ? <div className="daftar-alat">{tampil.map(a => <button type="button" key={a.id} className={'petak ' + warnaKat(a.kat)} onClick={() => { titip(f.map(x => ({ name: x.name, blob: x }))); setF([]); const r = 'alat/' + a.id; if (location.hash.endsWith(r)) { pergi('laci', true); setTimeout(() => pergi(r), 60) } else pergi(r) }}><span className="cip"><a.ikon size={22} weight="bold" /></span><span>{a.nama}<small>{a.singkat}</small></span></button>)}{tampil.length < l.length && <Btn penuh onClick={() => setSemua(true)}>{l.length - tampil.length} alat lain</Btn>}</div> : <p>{f.length > 1 ? 'Tidak ada alat yang menerima semua jenis berkas ini sekaligus. Bagikan satu jenis dulu.' : 'Belum ada alat untuk jenis berkas ini.'}</p>}
   </Lembar>
 }

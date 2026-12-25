@@ -40,13 +40,6 @@ jobs:
     needs: apk
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { nama: swangle, gpu: swangle_indirect, build: '' }
-          - { nama: lama, gpu: swiftshader_indirect, build: '11237101' }
-          - { nama: tamu, gpu: guest, build: '' }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -65,17 +58,15 @@ jobs:
           api-level: 34
           target: google_apis
           arch: x86_64
-          emulator-build: ${{ matrix.build }}
           profile: pixel_3a
           ram-size: 4096M
           heap-size: 512M
           cores: 4
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back emulated -camera-front none -feature -Vulkan
+          # swiftshader_indirect membuat emulatornya mati begitu WebView dibuka; swangle tidak.
+          emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front none -feature -Vulkan
           script: |
             adb install -r app-debug.apk
             node e2e/android.mjs
-      - run: sudo dmesg | grep -iE "segfault|oom|killed|qemu" | tail -20 || true
-        if: always()
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: 'layar-android-${{ matrix.nama }}', path: e2e/out/android }
+        with: { name: layar-android, path: e2e/out/android }

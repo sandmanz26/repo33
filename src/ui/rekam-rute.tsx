@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Pause, Play, Stop } from '@phosphor-icons/react'
-import { Btn, Catatan } from './kit'
+import { Btn, BtnTahan, Catatan } from './kit'
 import { jedaRute, lama, lanjutRute, useRute, type Kerja } from '../lib/rekam-rute'
 import { native } from '../lib/files'
 import { kabar } from './dialog'
@@ -10,9 +10,9 @@ import { keMeter } from '../lib/geo'
 /** Rekaman rute yang sedang jalan milik alat ini, digambar ulang tiap detik. */
 export function useKerjaRute(alat: string): Kerja | null { const k = useRute(alat), [, t] = useState(0); useEffect(() => { if (!k?.sejak) return; const id = setInterval(() => t(x => x + 1), 1000); return () => clearInterval(id) }, [k, k?.sejak]); return k }
 export const detikRute = (k: Kerja) => lama(k) / 1000
-export function KendaliRute({ k, judul, selesai }: { k: Kerja; judul: string; selesai: () => void }) {
+export function KendaliRute({ k, judul, selesai, tahan }: { k: Kerja; judul: string; selesai: () => void; /** Selesai harus ditahan. */ tahan?: boolean }) {
   return <>{k.salah && <Catatan awas>{k.salah}</Catatan>}{k.sejak && !k.salah && !k.rute.titik.length && <p className="redup" style={{ textAlign: 'center' }}>Mencari sinyal GPS. Lebih cepat di tempat terbuka.</p>}
-    <div className="aksi"><Btn ikon={k.sejak ? Pause : Play} onClick={() => (k.sejak ? jedaRute() : lanjutRute(judul).catch(e => kabar(e.message, true)))}>{k.sejak ? 'Jeda' : 'Lanjut'}</Btn><Btn jenis="utama" ikon={Stop} onClick={selesai}>Selesai</Btn></div>
+    <div className="aksi"><Btn ikon={k.sejak ? Pause : Play} onClick={() => (k.sejak ? jedaRute() : lanjutRute(judul).catch(e => kabar(e.message, true)))}>{k.sejak ? 'Jeda' : 'Lanjut'}</Btn>{tahan ? <BtnTahan jenis="utama" ikon={Stop} on={selesai}>Tahan untuk selesai</BtnTahan> : <Btn jenis="utama" ikon={Stop} onClick={selesai}>Selesai</Btn>}</div>
     <p className="redup kecil-teks">{native ? 'Tetap merekam saat layar mati. Hentikan dari sini atau dari notifikasi.' : 'Di browser, layar harus tetap menyala dan halaman ini terbuka. Aplikasi Android bisa merekam dengan layar mati.'}</p></>
 }
 /** Bentuk rute tanpa peta dasar, karena peta butuh internet. */
