@@ -46,7 +46,7 @@ public class Layanan extends Service implements LocationListener {
     private final Handler jam = new Handler(Looper.getMainLooper());
 
     static File berkasRute(Context c) { return new File(c.getFilesDir(), "rute.csv"); }
-    static File berkasRekam(Context c) { return new File(c.getFilesDir(), "rekaman.m4a"); }
+    static File berkasRekam(Context c) { return new File(c.getFilesDir(), "rekaman.aac"); }
     static File berkasBentuk(Context c) { return new File(c.getFilesDir(), "rekaman.amp"); }
 
     @Override public IBinder onBind(Intent i) { return null; }
@@ -128,7 +128,7 @@ public class Layanan extends Service implements LocationListener {
         bentuk = new FileWriter(berkasBentuk(this), false);
         perekam = Build.VERSION.SDK_INT >= 31 ? new MediaRecorder(this) : new MediaRecorder();
         perekam.setAudioSource(MediaRecorder.AudioSource.MIC);
-        perekam.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+        perekam.setOutputFormat(MediaRecorder.OutputFormat.AAC_ADTS); // MP4 baru bisa dibuka setelah stop(); ADTS tetap terbaca walau prosesnya dimatikan. Dibungkus ulang jadi M4A di aplikasi.
         perekam.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
         perekam.setAudioChannels(1);
         perekam.setAudioSamplingRate(44100);

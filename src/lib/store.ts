@@ -8,6 +8,8 @@ const cache = new Map<string, unknown>()
 const subs = new Map<string, Set<() => void>>()
 let db: ReturnType<typeof createStore> | null = null
 export let tersimpan = true
+/** Semua catatan berhasil dibaca saat aplikasi dibuka. Kalau tidak, tidak boleh ada pembersihan: catatan yang gagal dibaca akan tampak seperti tidak ada. */
+export let utuh = false
 const notify = (k: string) => subs.get(k)?.forEach(f => f())
 /** Laci bisa terbuka di dua tab sekaligus. Tab lain diberi tahu supaya tidak menimpa dengan data lama. */
 const kanal = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('laci')
@@ -24,9 +26,12 @@ const gagal = () => { tersimpan = false; kabar('Perubahan terakhir TIDAK tersimp
 export async function initStore() {
   try {
     db = createStore('laci', 'kv')
-    for (const [k, v] of await entries<string, unknown>(db)) cache.set(k, v)
+    const baca = () => entries<string, unknown>(db!)
+    for (const [k, v] of await baca().catch(() => new Promise(r => setTimeout(r, 400)).then(baca))) cache.set(k, v)
+    utuh = true
     navigator.storage?.persist?.().catch(() => {})
   } catch {
+    // Tanpa db, tidak ada yang ditulis: catatan lama di perangkat tetap utuh dan terbaca lagi saat dibuka ulang.
     db = null
     tersimpan = false
   }

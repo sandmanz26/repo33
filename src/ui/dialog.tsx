@@ -6,7 +6,9 @@ let toast: ((t: string, salah?: boolean, urung?: () => void) => void) | null = n
 
 export const tanya = (q: Omit<Pertanyaan, 'selesai' | 'input'>) => new Promise<boolean>(r => buka?.({ ...q, selesai: v => r(v !== null) }))
 export const mintaTeks = (q: Omit<Pertanyaan, 'selesai' | 'input'>) => new Promise<string | null>(r => buka?.({ ...q, input: true, selesai: r }))
-export const kabar = (t: string, salah = false) => toast?.(t, salah)
+/** Pesan yang muncul sebelum layarnya siap ditahan dulu, tidak dibuang. */
+let tunda: [string, boolean] | null = null
+export const kabar = (t: string, salah = false) => { if (toast) toast(t, salah); else tunda = [t, salah] }
 /** Untuk hapus yang tidak perlu ditanya dulu: langsung hilang, tetapi bisa dibatalkan. */
 export const terhapus = (t: string, urung: () => void) => toast?.(t, false, urung)
 
@@ -15,7 +17,7 @@ export function DialogHost() {
   const ref = useRef<HTMLDialogElement>(null), host = useRef<HTMLDivElement>(null)
   useEffect(() => {
     buka = q => { setV(q.awal ?? ''); setQ(q) }
-    toast = (t, salah, urung) => setT({ t, salah, urung, n: Date.now() })
+    toast = (t, salah, urung) => setT({ t, salah, urung, n: Date.now() }); if (tunda) { toast(...tunda); tunda = null }
     return () => { buka = toast = null }
   }, [])
   useEffect(() => { if (q) ref.current?.showModal() }, [q])

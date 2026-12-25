@@ -1,6 +1,6 @@
 import { createStore, get, set, del, keys, clear } from 'idb-keyval'
 import { useEffect, useState } from 'react'
-import { exportAll, importAll, uid } from './store'
+import { exportAll, importAll, uid, utuh } from './store'
 import { ITER, fromB64, kunci, saltBaru, toB64, turunkan, buka, type Sandi } from './crypto'
 
 /* Foto, rekaman, dan tanda tangan disimpan terpisah dari catatan. Catatan dimuat ke memori saat aplikasi dibuka;
@@ -27,6 +27,7 @@ export function useMedia(k?: string) {
 
 /** Membuang media yang tidak lagi disebut catatan mana pun. Yang berumur di bawah sehari dibiarkan: mungkin penghapusannya masih bisa diurungkan. */
 export async function sapu(sekarang = Date.now()) {
+  if (!utuh) return
   const dipakai = new Set(JSON.stringify(exportAll()).match(KUNCI) ?? [])
   for (const k of await keys<string>(db())) if (!dipakai.has(k) && sekarang - parseInt(k.slice(2, 10), 36) > 864e5) await hapusMedia(k)
 }

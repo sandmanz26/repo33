@@ -72,6 +72,7 @@ img, canvas, video { max-width: 100%; display: block }
 .baris-cepat button { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px 0 6px; background: var(--muka); border-radius: 10px; font-weight: 600; font-size: 15px } .baris-cepat .cip { width: 36px; height: 36px }
 .janji { margin-top: 20px; color: var(--tinta2); font-size: 15px; max-width: 46ch } .janji button { padding: 0; text-decoration: underline; text-underline-offset: 3px; font-weight: 600; color: var(--tinta) }
 
+.gagal-baca { background: var(--bahaya); color: #fff; padding: calc(12px + var(--atas)) 16px 12px; display: flex; gap: 12px; align-items: center; font-size: 15px; font-weight: 600; line-height: 1.35 } .gagal-baca .btn { flex: none; background: #fff; color: #15181a } [data-tema='gelap'] .gagal-baca { color: #15181a }
 .tab { position: fixed; z-index: 10; inset: auto 0 0; display: flex; justify-content: center; background: var(--muka); border-top: 1px solid var(--garis); padding: 6px 8px calc(6px + var(--bawah)) }
 .tab button { flex: 1; max-width: 200px; min-height: 50px; display: grid; place-items: center; gap: 1px; font-size: 13px; font-weight: 600; color: var(--tinta2); border-radius: 8px } .tab [aria-current] { color: var(--tinta) }
 

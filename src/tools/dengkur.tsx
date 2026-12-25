@@ -4,7 +4,7 @@ import { Angka2, Btn, Catatan, IkonBtn, Kosong, Pilih } from '../ui/kit'
 import { kecerahan, mikrofonMentah } from '../lib/hp'
 import { PendengarTidur, kelompokDengkur, type Kejadian } from '../lib/sinyal'
 import { simpanMedia, useMedia } from '../lib/media'
-import { sisipkan, uid, useStored } from '../lib/store'
+import { delVal, getVal, setVal, sisipkan, useStored } from '../lib/store'
 import { wav } from '../lib/audio'
 import { layarMenyala } from '../lib/notif'
 import { durasi, jam, num, tgl, ymd } from '../lib/format'
@@ -14,12 +14,19 @@ interface Malam { id: string; mulai: number; akhir: number; kelompok: { mulai: n
 const POSISI = ['Tidak dicatat', 'Miring', 'Telentang', 'Bantal tinggi', 'Pelega hidung']
 function Klip({ k, t, dengkur }: { k: string; t: number; dengkur: boolean }) { const u = useMedia(k); return <li><Play size={18} /><span className="utama-b"><b>{jam(t)}</b><small>{dengkur ? 'Dengkur' : 'Bunyi lain'}</small></span><audio src={u || undefined} controls preload="none" style={{ height: 40, maxWidth: 190 }} /></li> }
 export default function Dengkur() {
-  const [l, setL] = useStored<Malam[]>('dengkur', []), [tunda, setTunda] = useStored('dengkur-tunda', 15), [posisi, setPosisi] = useStored('dengkur-posisi', POSISI[0]), [on, setOn] = useState(false), [gelap, setGelap] = useState(true), [buka, setBuka] = useState<string | null>(null), [, tik] = useState(0), st = useRef<{ henti: () => void; mulai: number; dengar: PendengarTidur | null; klip: Promise<{ t: number; k: string }>[]; } | null>(null), x = l.find(m => m.id === buka)
-  const bereskan = () => { st.current?.henti(); st.current = null; layarMenyala(false); kecerahan(-1) }
-  useEffect(() => bereskan, []) // eslint-disable-line
-  useEffect(() => { if (!on) return; const id = setInterval(() => tik(q => q + 1), 5000); return () => clearInterval(id) }, [on])
+  const [l, setL] = useStored<Malam[]>('dengkur', []), [tunda, setTunda] = useStored('dengkur-tunda', 15), [posisi, setPosisi] = useStored('dengkur-posisi', POSISI[0]), [on, setOn] = useState(false), [gelap, setGelap] = useState(true), [buka, setBuka] = useState<string | null>(null), [, tik] = useState(0), st = useRef<{ henti: () => void; mulai: number; dengar: PendengarTidur | null; klip: Promise<unknown>[]; jadi: { t: number; k: string }[]; posisi: string } | null>(null), membuka = useRef(false), hidup = useRef(true), x = l.find(m => m.id === buka)
+  const rangkum = (s: NonNullable<typeof st.current>): Malam => { const ks: Kejadian[] = s.dengar?.kejadian ?? [], g = kelompokDengkur(ks); return { id: 'mlm' + s.mulai, mulai: s.mulai, akhir: Date.now(), kelompok: g, bunyi: ks.length, klip: s.jadi.map(q => ({ ...q, dengkur: g.some(v => q.t + 9000 >= v.mulai && q.t <= v.akhir) })), posisi: s.posisi } }
+  /** Menutup mikrofon dan mencatat malamnya. Dipakai juga saat alat ini ditinggalkan, supaya rekaman semalam tidak hilang karena satu sentuhan. */
+  const tutup = () => { const s = st.current; st.current = null; layarMenyala(false); kecerahan(-1); if (!s) return null; s.henti(); delVal('dengkur-aktif'); const m = rangkum(s); if (m.akhir - m.mulai < 60_000) return null; setVal('dengkur', [...getVal<Malam[]>('dengkur', []), m]); return m }
+  useEffect(() => {
+    hidup.current = true; const a = getVal<Malam | null>('dengkur-aktif', null)
+    if (a) { delVal('dengkur-aktif'); if (a.akhir - a.mulai >= 60_000) { setVal('dengkur', [...getVal<Malam[]>('dengkur', []), a]); kabar(`Rekaman tidur yang terputus diselamatkan sampai ${jam(a.akhir)}.`) } }
+    return () => { hidup.current = false; if (tutup()) kabar('Rekaman tidur dihentikan dan disimpan di Riwayat.') }
+  }, []) // eslint-disable-line
+  useEffect(() => { if (!on) return; let n = 0; const id = setInterval(() => { tik(q => q + 1); if (++n % 12 === 0 && st.current) setVal('dengkur-aktif', rangkum(st.current)) }, 5000); return () => clearInterval(id) }, [on]) // eslint-disable-line
   const nyala = async () => {
-    const mulai = Date.now(), FS = 16_000; let d: PendengarTidur | null = null, cincin: Float32Array = new Float32Array(FS * 9), w = 0, menunggu = 0, klipLalu = 0, z = [0, 0, 0, 0], sisaKlip = 24; const klip: Promise<{ t: number; k: string }>[] = []
+    if (membuka.current || st.current) return; membuka.current = true
+    const mulai = Date.now(), FS = 16_000; let d: PendengarTidur | null = null, cincin: Float32Array = new Float32Array(FS * 9), w = 0, menunggu = 0, klipLalu = 0, z = [0, 0, 0, 0], sisaKlip = 24; const klip: Promise<unknown>[] = [], jadi: { t: number; k: string }[] = []
     try {
       const m = await mikrofonMentah((b, rate) => {
         if (cincin.length !== Math.round(rate * 9)) { cincin = new Float32Array(Math.round(rate * 9)); w = 0 }
@@ -29,14 +36,13 @@ export default function Dengkur() {
         const t = Date.now(); if (t - mulai < tunda * 6e4) return; d ??= st.current ? (st.current.dengar = new PendengarTidur()) : new PendengarTidur()
         const k = d.masuk(t, 10 * Math.log10(e / b.length + 1e-10), Math.min(1, r / (e + 1e-12)))
         if (k && k.puncak > 14 && !menunggu && sisaKlip > 0 && t - klipLalu > 8 * 6e4) menunggu = t
-        if (menunggu && t - menunggu > 5000) { const s = new Float32Array(cincin.length); s.set(cincin.subarray(w)); s.set(cincin.subarray(0, w), cincin.length - w); const mx = Math.max(...Array.from({ length: Math.ceil(s.length / 400) }, (_, i) => Math.abs(s[i * 400] || 0)), .02), g = Math.min(12, .7 / mx); for (let i = 0; i < s.length; i++) s[i] = Math.max(-1, Math.min(1, s[i] * g)); const tk = menunggu - 4000; klip.push(simpanMedia(wav([s], rate)).then(q => ({ t: tk, k: q }))); klipLalu = t; menunggu = 0; sisaKlip-- }
+        if (menunggu && t - menunggu > 5000) { const s = new Float32Array(cincin.length); s.set(cincin.subarray(w)); s.set(cincin.subarray(0, w), cincin.length - w); const mx = Math.max(...Array.from({ length: Math.ceil(s.length / 400) }, (_, i) => Math.abs(s[i * 400] || 0)), .02), g = Math.min(12, .7 / mx); for (let i = 0; i < s.length; i++) s[i] = Math.max(-1, Math.min(1, s[i] * g)); const tk = menunggu - 4000; klip.push(simpanMedia(wav([s], rate)).then(q => jadi.push({ t: tk, k: q }), () => {})); klipLalu = t; menunggu = 0; sisaKlip-- }
       }, 800, FS)
-      st.current = { henti: m.henti, mulai, dengar: null, klip }; setOn(true); setGelap(true); layarMenyala(true); kecerahan(0)
-    } catch (e) { kabar((e as Error).message, true) }
+      if (!hidup.current) return m.henti(); st.current = { henti: m.henti, mulai, dengar: null, klip, jadi, posisi }; setOn(true); setGelap(true); layarMenyala(true); kecerahan(0)
+    } catch (e) { kabar((e as Error).message, true) } finally { membuka.current = false }
   }
   const mati = async () => {
-    const s = st.current; if (!s) return; const ks: Kejadian[] = s.dengar?.kejadian ?? []; bereskan(); setOn(false); const g = kelompokDengkur(ks), klip = (await Promise.allSettled(s.klip)).flatMap(q => (q.status === 'fulfilled' ? [q.value] : []))
-    if (Date.now() - s.mulai < 60_000) return kabar('Kurang dari semenit, tidak disimpan.'); const m: Malam = { id: uid(), mulai: s.mulai, akhir: Date.now(), kelompok: g, bunyi: ks.length, klip: klip.map(q => ({ ...q, dengkur: g.some(v => q.t + 9000 >= v.mulai && q.t <= v.akhir) })), posisi }; setL(o => [...o, m]); setBuka(m.id)
+    const s = st.current; if (!s) return; await Promise.race([Promise.allSettled(s.klip), new Promise(r => setTimeout(r, 3000))]); const m = tutup(); setOn(false); if (m) setBuka(m.id); else kabar('Kurang dari semenit, tidak disimpan.')
   }
   const menit = (m: Malam) => m.kelompok.reduce((a, g) => a + (g.akhir - g.mulai), 0) / 6e4, lama = (m: Malam) => (m.akhir - m.mulai) / 1000
   if (on && gelap) return <div className="malam" onClick={() => setGelap(false)} role="button" tabIndex={0} aria-label="Layar malam, ketuk untuk membuka"><b>{jam(Date.now())}</b><span>Mendengarkan. Ketuk untuk membuka.</span></div>

@@ -44,6 +44,8 @@ export class Rute {
   constructor(public gerak: Gerak) {}
   /** Tidak menghitung perpindahan selama jeda. */
   jeda() { this.celah = true }
+  /** Setelah dimuat dari simpanan: titik berikutnya menyambung titik terakhir, bukan potongan baru. */
+  sambung() { this.jangkar = this.terakhir = this.titik.at(-1) ?? null }
   tambah(p: Titik): boolean {
     const maks = this.gerak === 'kendaraan' ? 30 : 20, l = this.terakhir
     if (!(p.acc <= maks) || (l && p.t <= l.t)) return false

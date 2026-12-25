@@ -43,11 +43,11 @@ function Baris({ b, i, set, kamera }: { b: Butir; i: Isi; set: (x: Isi) => void;
 
 function Isian({ l, set, tutup }: { l: L; set: (f: (o: L) => L) => void; tutup: () => void }) {
   const [foto, setFoto] = useState<Butir | null>(null), [ttd, setTtd] = useState<number | null>(null), [jadi, setJadi] = useState<Berkas[]>([]), k = useKerja(), n = nilai(l), semua = l.pola.bagian.reduce((a, g) => a + g.butir.length, 0)
-  const ubah = (id: string, i: Isi) => { set(o => ({ ...o, isi: { ...o.isi, [id]: i } })); setJadi([]) }, tandai = (i: number, x: Partial<L['ttd'][number]>) => { set(o => ({ ...o, ttd: o.ttd.map((t, j) => (j === i ? { ...t, ...x } : t)) })); setJadi([]) }
+  const ubah = (id: string, i: Isi) => { set(o => ({ ...o, selesai: undefined, isi: { ...o.isi, [id]: i } })); setJadi([]) }, tandai = (i: number, x: Partial<L['ttd'][number]>) => { set(o => ({ ...o, ttd: o.ttd.map((t, j) => (j === i ? { ...t, ...x } : t)) })); setJadi([]) }
   const pdf = async () => {
     const kurang = [n.kosong && `${n.kosong} butir belum diisi`, n.kurangFoto && `${n.kurangFoto} butir belum ada fotonya`, l.ttd.some(t => !t.ttd) && 'tanda tangan belum lengkap'].filter(Boolean)
     if (kurang.length && !(await tanya({ judul: 'Buat laporannya sekarang?', isi: `Masih ada yang kurang: ${kurang.join(', ')}.`, ya: 'Buat PDF', tidak: 'Lengkapi dulu' }))) return
-    k.jalan('Menyusun PDF', async maju => { const x = { ...l, selesai: Date.now() }; set(o => ({ ...o, selesai: x.selesai })); setJadi([{ name: `${l.pola.nama} ${l.judul || ymd(new Date(l.mulai))}.pdf`, blob: await pdfCeklis(x, maju) }]); if (catatanHilang()) kabar(catatanHilang(), true) })
+    k.jalan('Menyusun PDF', async maju => { const x = { ...l, selesai: l.selesai ?? Date.now() }; set(o => ({ ...o, selesai: x.selesai })); setJadi([{ name: `${l.pola.nama} ${l.judul || ymd(new Date(l.mulai))}.pdf`, blob: await pdfCeklis(x, maju) }]); if (catatanHilang()) kabar(catatanHilang(), true) })
   }
   return <><div className="kotak"><h2>{l.pola.nama}</h2><Kolom label="Judul"><Teks value={l.judul} on={judul => set(o => ({ ...o, judul }))} placeholder="Kamar 12, masuk Januari" /></Kolom><Kolom label="Tempat"><Teks value={l.tempat} on={tempat => set(o => ({ ...o, tempat }))} placeholder="Jl. Kenanga 8, Depok" /></Kolom>
       {l.p ? <p className="redup kecil-teks">Lokasi tercatat: {koordinat(l.p)} (±{Math.round(l.p.acc)} m)</p> : <Btn kecil onClick={() => k.jalan('Mencari lokasi', async () => { const p = await posisi(); set(o => ({ ...o, p: { lat: p.lat, lon: p.lon, acc: p.acc } })) })}>Catat lokasi GPS</Btn>}

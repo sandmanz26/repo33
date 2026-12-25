@@ -47,12 +47,14 @@ export function ics(ev: { uid: string; judul: string; tgl: string; ulang?: strin
 export async function getar(kuat = false) {
   try { if (native) { const { Haptics, ImpactStyle } = await import('@capacitor/haptics'); await Haptics.impact({ style: kuat ? ImpactStyle.Heavy : ImpactStyle.Light }) } else navigator.vibrate?.(kuat ? 200 : 15) } catch { /* perangkat tanpa getar */ }
 }
-let lock: WakeLockSentinel | null = null, mau = false
-const minta = async () => { try { const l = (await navigator.wakeLock?.request('screen')) ?? null; if (mau) lock = l; else await l?.release() } catch { /* tidak didukung */ } }
-export async function layarMenyala(on: boolean) {
-  mau = on
-  if (on) return minta()
+let lock: WakeLockSentinel | null = null
+/** Siapa saja yang butuh layar menyala. Rekaman rute atau suara tetap memegangnya walau alat lain selesai. */
+const butuh = new Set<string>()
+const minta = async () => { if (lock && !lock.released) return; try { const l = (await navigator.wakeLock?.request('screen')) ?? null; if (butuh.size && (!lock || lock.released)) lock = l; else await l?.release() } catch { /* tidak didukung */ } }
+export async function layarMenyala(on: boolean, siapa = 'alat') {
+  if (on) { butuh.add(siapa); return minta() }
+  butuh.delete(siapa); if (butuh.size) return
   const l = lock; lock = null; await l?.release().catch(() => {})
 }
 // Sistem melepas kunci ini setiap kali aplikasi ke latar belakang.
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (mau && !document.hidden) minta() })
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (butuh.size && !document.hidden) minta() })

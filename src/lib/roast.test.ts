@@ -4,8 +4,10 @@ import { catatRutin, jatahHarian, jatuhTempo, saldoDompet, type Trx } from './ua
 import { saring, tidakAda } from '../catalog'
 import { romawi } from '../tools/cap-pdf'
 import { dataSurat, POLA } from '../tools/surat'
+import { barangDariTabel, pecahanCsv } from './toko'
 import { bacaAngka, bacaRupiah } from '../ui/kit'
 import { sisipkan } from './store'
+import { csv, parseTabel } from './format'
 import { ulangan } from '../tools/langganan'
 import { hitungInv } from '../tools/invoice'
 
@@ -33,6 +35,8 @@ describe('pencarian memakai bahasa sehari-hari', () => {
 describe('masukan angka', () => {
   it.each([['1.500.000,00', 1500000], ['1,500,000.00', 1500000], ['Rp 25.000', 25000], ['1.50', 150], ['', 0]] as const)('rupiah %s', (a, b) => expect(bacaRupiah(a)).toBe(b))
   it('ribuan dan desimal', () => { expect(bacaAngka('1.500', true)).toBe(1500); expect(bacaAngka('1,5', true)).toBe(1.5); expect(bacaAngka('6.125')).toBe(6.125) })
+  it('titik dan koma dipakai bersama', () => { for (const [s, n] of [['1.234,5', 1234.5], ['1,234.5', 1234.5], ['1.500.000', 1.5e6], ['1.500,', 1500], [',', 0], ['0,5', .5]] as const) for (const r of [true, false]) expect(bacaAngka(s, r)).toBe(n) })
+  it('CSV stok bolak-balik tanpa mengubah angka', () => { const t = parseTabel(csv([['Nama', 'Stok', 'Minimum', 'Kedaluwarsa', 'Hitung stok'], ['Kopi', pecahanCsv(1.125), pecahanCsv(-2.5), '2027-01-31', 'Ya'], ['Cukur', '', 0, '', 'Tidak']])); const [a, b] = barangDariTabel(t, () => 'i'); expect([a.stok, a.min, a.kedaluwarsa, a.tanpaStok]).toEqual([1.125, -2.5, '2027-01-31', undefined]); expect(b.tanpaStok).toBe(true) })
   it('urungkan tidak membuang butir yang lebih baru', () => { expect(sisipkan([{ id: 'baru' }], { id: 'lama' }, 0)).toEqual([{ id: 'lama' }, { id: 'baru' }]); expect(sisipkan([{ id: 'lama' }], { id: 'lama' }, 0)).toHaveLength(1) })
   it('tagihan tanggal 31 tidak melompati bulan pendek', () => { expect(ulangan('bulan', '2026-01-31')).toBe('FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1'); expect(ulangan('bulan', '2026-01-10')).toBe('FREQ=MONTHLY') })
 })

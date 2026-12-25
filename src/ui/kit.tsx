@@ -25,16 +25,22 @@ export const Area = ({ on, ...p }: { on: (v: string) => void } & Omit<React.Text
 /** Menerima tempelan "1.500.000,00" dan "1,500,000.00": sennya dibuang, bukan dianggap ratusan. */
 export const bacaRupiah = (s: string) => Math.min(1e13, Number(s.trim().replace(/,\d{1,2}$/, '').replace(/(,\d{3})\.\d{1,2}$/, '$1').replace(/\D/g, '')) || 0)
 /** ribuan: "1.500" berarti seribu lima ratus (jumlah barang, piksel), bukan satu setengah. */
-export const bacaAngka = (s: string, ribuan = false) => Number((ribuan && /^\d{1,3}(\.\d{3})+(,\d*)?$/.test(s) ? s.replaceAll('.', '') : s).replace(',', '.'))
+/** "1.500" jadi 1500 hanya kalau ribuan. Kalau titik dan koma dipakai bersama atau berulang, yang paling kanan dan cuma sekali itulah tanda desimal. */
+export const bacaAngka = (s: string, ribuan = false) => {
+  const titik = s.split('.').length - 1, koma = s.split(',').length - 1, d = Math.max(s.lastIndexOf('.'), s.lastIndexOf(','))
+  if (titik + koma > 1) { const ulang = (s[d] === '.' ? titik : koma) > 1; return Number(ulang ? s.replace(/[.,]/g, '') : `${s.slice(0, d).replace(/[.,]/g, '')}.${s.slice(d + 1)}`) || 0 }
+  if (ribuan && /^\d{1,3}\.\d{3}$/.test(s)) return Number(s.replace('.', ''))
+  return Number(s.replace(',', '.')) || 0
+}
 /** Input rupiah: titik ribuan muncul saat mengetik, nilai yang disimpan tetap angka. */
 export function Uang({ value, on, awalan = 'Rp', ...p }: { value: number; on: (v: number) => void; awalan?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>) {
   return <span className="uang"><i>{awalan}</i><input className="isian" inputMode="numeric" autoComplete="off" placeholder="0" {...p} value={value ? num(value) : ''} onChange={e => on(bacaRupiah(e.target.value))} /></span>
 }
 /** Angka desimal yang menerima koma maupun titik. */
-export function Desimal({ value, on, akhiran, ribuan, ...p }: { value: number; on: (v: number) => void; akhiran?: string; ribuan?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>) {
-  const [t, setT] = useState(String(value).replace('.', ','))
-  useEffect(() => { if (bacaAngka(t, ribuan) !== value) setT(String(value).replace('.', ',')) }, [value]) // eslint-disable-line
-  return <span className="uang akhir"><input className="isian" inputMode="decimal" autoComplete="off" {...p} value={t} onChange={e => { const v = e.target.value.replace(/[^\d.,]/g, ''); setT(v); const n = bacaAngka(v, ribuan); if (!isNaN(n)) on(n) }} />{akhiran && <i>{akhiran}</i>}</span>
+export function Desimal({ value, on, akhiran, ribuan, kosong, ...p }: { value: number | undefined; on: (v: number) => void; akhiran?: string; ribuan?: boolean; /** Dipanggil saat isinya dihapus, kalau kosong berbeda artinya dengan nol. */ kosong?: () => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>) {
+  const teks = value === undefined ? '' : String(value).replace('.', ','), [t, setT] = useState(teks)
+  useEffect(() => { if (value === undefined ? t : !t && kosong || bacaAngka(t, ribuan) !== value) setT(teks) }, [value]) // eslint-disable-line
+  return <span className="uang akhir"><input className="isian" inputMode="decimal" autoComplete="off" {...p} value={t} onChange={e => { const v = e.target.value.replace(/[^\d.,]/g, ''); setT(v); if (!v && kosong) kosong(); else on(bacaAngka(v, ribuan)) }} />{akhiran && <i>{akhiran}</i>}</span>
 }
 export function Langkah({ value, on, min = 0, max = 999, step = 1, akhiran = '', label }: { value: number; on: (v: number) => void; min?: number; max?: number; step?: number; akhiran?: string; label: string }) {
   const jepit = (v: number) => on(Math.min(max, Math.max(min, v)))

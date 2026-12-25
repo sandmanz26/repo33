@@ -16,8 +16,10 @@ export function LembarKamera({ buka, tutup, on, judul = 'Ambil foto', cap, satu 
     const t = Date.now(), s = Math.min(1, 1600 / Math.max(c.width, c.height)), k = s < 1 ? ubahUkuran(c, c.width * s, c.height * s) : c
     const id = await simpanMedia(await keBlob(cap && !galeri ? capFoto(k, t, [...cap, lokasiCap(p, t)]) : k, 'image/jpeg', .84)); on(id, galeri ? null : p, t); setN(x => x + 1); if (satu) selesai()
   }
-  const selesai = () => { setN(0); tutup() }
-  const jepret = async () => { const c = cam.current?.ambil(); if (!c || sibuk) return; setSibuk(true); getar(); try { await simpan(c) } catch (e) { kabar((e as Error).message, true) } finally { setSibuk(false) } }
+  // Menutup lembar saat foto terakhir masih disimpan akan menghilangkan foto itu, jadi penutupannya menunggu.
+  const kerja = useRef(false), mauTutup = useRef(false), selesai = () => { if (kerja.current) { mauTutup.current = true; return } setN(0); tutup() }
+  const jalan = async (f: () => Promise<void>) => { if (kerja.current) return; kerja.current = true; setSibuk(true); try { await f() } catch (e) { kabar((e as Error).message, true) } finally { kerja.current = false; setSibuk(false); if (mauTutup.current) { mauTutup.current = false; selesai() } } }
+  const jepret = () => { const c = cam.current?.ambil(); if (!c || kerja.current) return; getar(); jalan(() => simpan(c)) }
   return <Lembar buka={buka} tutup={selesai} judul={judul}><Kamera ref={cam}><button type="button" className="rana" aria-label="Jepret" onClick={jepret} /></Kamera>
-    <div className="aksi"><AmbilBerkas ringkas banyak={!satu} terima={['gambar']} label="Dari galeri" on={async fs => { try { for (const f of fs) await simpan(await muatGambar(f, 1600), true) } catch (e) { kabar((e as Error).message, true) } }} />{!satu && <Btn jenis="utama" onClick={selesai}>{n ? `Selesai, ${n} foto` : 'Selesai'}</Btn>}</div></Lembar>
+    <div className="aksi"><AmbilBerkas ringkas banyak={!satu} terima={['gambar']} label="Dari galeri" on={fs => jalan(async () => { for (const f of fs) await simpan(await muatGambar(f, 1600), true) })} />{!satu && <Btn jenis="utama" disabled={sibuk} onClick={selesai}>{n ? `Selesai, ${n} foto` : 'Selesai'}</Btn>}</div></Lembar>
 }

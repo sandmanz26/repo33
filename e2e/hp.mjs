@@ -14,6 +14,8 @@ export const PALSU = () => {
   let gr = null; window.gravitasi = (x, y, z) => { clearInterval(gr); gr = setInterval(() => { const e = new Event('devicemotion'); e.accelerationIncludingGravity = { x, y, z }; dispatchEvent(e) }, 20) }
   let km = null; window.kompas = (alpha, beta = 0, gamma = 0) => { clearInterval(km); km = setInterval(() => { for (const n of ['deviceorientationabsolute', 'deviceorientation']) { const e = new Event(n); Object.assign(e, { alpha, beta, gamma }); Object.defineProperty(e, 'absolute', { value: true }); dispatchEvent(e) } }, 20) }
 }
+const buka = (p, m, f, a) => p.evaluate(([m, f, a]) => new Promise((ok, no) => { const r = indexedDB.open('laci'); r.onerror = no; r.onsuccess = () => { const t = r.result.transaction('kv', m), s = t.objectStore('kv'); let h; if (f === 'baca') { const q = s.get(a); q.onsuccess = () => { h = q.result } } else for (const [k, v] of Object.entries(a)) s.put(v, k); t.oncomplete = () => { r.result.close(); ok(h) } } }), [m, f, a])
+const db = (p, k) => buka(p, 'readonly', 'baca', k), tanam = async (p, isi, url) => { await p.goto(url); await p.waitForTimeout(300); await buka(p, 'readwrite', 'tulis', isi); await p.reload(); await p.waitForTimeout(300) }
 const M = 1 / 111_195, angka = s => Number(s.replace(/[^\d,-]/g, '').replace(',', '.'))
 export default ({ cek, sama, teksPdf }) => ({
   // ---------- Lapangan
@@ -110,5 +112,30 @@ export default ({ cek, sama, teksPdf }) => ({
   },
   async '_struk-lalu-dibatalkan'(h) {
     const p = h.p; await h.buka('kasir'); await h.klik('Harga bebas'); await h.isi('Nama', 'Fotokopi'); await h.isi('Harga', '5000'); await h.kirim(); await h.klik('Bayar'); await p.locator('dialog[open]').getByRole('radio', { name: 'Kasbon' }).click(); cek(await p.locator('dialog[open]').getByRole('button', { name: 'Selesai', exact: true }).isDisabled(), 'Kasbon tanpa nama diterima'); await h.isi('Nama yang berutang', 'Pak Joko'); await p.locator('dialog[open]').getByRole('button', { name: 'Selesai', exact: true }).click(); await p.getByTestId('struk').waitFor(); await h.klik('Transaksi berikutnya'); await h.opsi(/^Kasbon/); await h.ada('Pak Joko')
+  },
+  // ---------- Kehilangan data dan salah hitung yang pernah ditemukan peninjau
+  async '_kasir-barang-timbangan'(h) {
+    const p = h.p, b = (id, nama) => ({ id, nama, kode: '', jual: 10000, modal: 8000, stok: 10, min: 0, satuan: 'kg', kat: '', lokasi: '' }); await tanam(p, { 'toko-barang': [b('a', 'Beras'), b('b', 'Gula')] }, h.url); await h.buka('kasir'); await h.klik(/^Tambah Beras/); await h.klik(/^Tambah Gula/); await p.locator('.bar-kasir button').first().click()
+    const x = p.getByLabel('Jumlah Beras'); await x.click(); await x.press('ControlOrMeta+A'); await p.keyboard.type('0,5', { delay: 30 }); await p.waitForTimeout(200); sama((await db(p, 'toko-keranjang')).map(q => q.n), [.5, 1]); await h.isi('Diskon', '4000'); await h.klik('Buang Beras'); await h.klik('Buang Gula'); await p.keyboard.press('Escape'); await h.klik(/^Tambah Gula/); await p.locator('.bar-kasir').getByText('Rp10.000').waitFor()
+  },
+  async '_opname-lalu-terjual'(h) {
+    const p = h.p; await tanam(p, { 'toko-barang': [{ id: 'a', nama: 'Gula', kode: '', jual: 10000, modal: 8000, stok: 10, min: 0, satuan: 'kg', kat: '', lokasi: '' }], 'toko-opname': {} }, h.url); await h.buka('stok'); const x = p.getByLabel('Jumlah fisik Gula'); await x.click(); await p.keyboard.type('9,5', { delay: 30 }); await p.waitForTimeout(200); sama((await db(p, 'toko-opname')).a.n, 9.5)
+    await h.buka('kasir'); await h.klik(/^Tambah Gula/); await h.klik('Bayar'); await p.locator('dialog[open]').getByRole('button', { name: 'Selesai', exact: true }).click(); await h.klik('Transaksi berikutnya'); await h.buka('stok'); await h.klik('Selesai menghitung'); await h.klik('Sesuaikan'); await p.waitForTimeout(300); sama((await db(p, 'toko-barang'))[0].stok, 8.5)
+  },
+  async '_perjalanan-dan-struk-tidak-hilang'(h) {
+    const p = h.p; await h.buka('perjalanan'); await h.klik('Mulai perjalanan'); await p.getByTestId('km').waitFor(); await p.evaluate(m => window.gps(Array.from({ length: 21 }, (_, i) => [-6.2 + i * 100 * m, 106.8, i * 8, 12.5])), M); await p.waitForTimeout(300); await h.klik('Selesai'); await h.kolom('Dari').waitFor(); await p.waitForTimeout(200); await p.reload(); await h.ada(/2 km/)
+    await h.buka('reimburse'); await h.klik('Foto struk'); await p.waitForTimeout(1500); await p.getByRole('button', { name: 'Jepret' }).click(); await h.t('Selesai, 1 foto').waitFor(); await p.reload(); await p.waitForTimeout(500); sama((await db(p, 'klaim')).length, 1); await h.ada('Isi total')
+  },
+  async '_tidur-ditinggal-tetap-tersimpan'(h) {
+    const p = h.p; await h.buka('dengkur'); await h.opsi('Langsung'); await h.klik('Mulai tidur'); await p.locator('.malam').waitFor(); await p.evaluate(() => { const n = Date.now; Date.now = () => n() + 70_000 }); await p.waitForTimeout(400); await p.evaluate(() => { location.hash = '#/hari' }); await h.ada(/dihentikan dan disimpan/); await h.buka('dengkur'); await h.ada('Riwayat')
+  },
+  async '_ditolak-berarti-tidak-ada-uang'(h) {
+    const p = h.p, k = { jns: 'antar', alamat: '', uraian: '', cod: 250000, foto: [], penerima: '', masuk: Date.now() - 6e5, keluar: Date.now() }; await tanam(p, { kunjungan: [{ ...k, id: 'a', nama: 'Toko A', hari: '2026-01-02', status: 'Ditolak' }, { ...k, id: 'b', nama: 'Toko B', hari: '2026-01-02', status: 'Diterima' }] }, h.url); await h.buka('kunjungan'); await h.ada('Rp250.000'); await h.opsi(/^Riwayat/); await h.klik(/^Toko A/); await h.klik('Tanda terima PDF'); const t = (await teksPdf((await h.unduh()).buf)).join(' '); cek(/Uang diterima\s+Rp0/.test(t), t)
+  },
+  async '_foto-selamat-kalau-catatan-gagal-dibaca'(h) {
+    const p = h.p; await p.goto(h.url); await p.evaluate(() => new Promise((ok, no) => { const r = indexedDB.open('laci-media'); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onerror = no; r.onsuccess = () => { const t = r.result.transaction('f', 'readwrite'); t.objectStore('f').put(new Blob(['x']), 'm:' + (Date.now() - 3 * 864e5).toString(36) + 'abcde'); t.oncomplete = () => { r.result.close(); ok() } } }))
+    const ada = () => p.evaluate(() => new Promise(ok => { const r = indexedDB.open('laci-media'); r.onsuccess = () => { const q = r.result.transaction('f').objectStore('f').count(); q.onsuccess = () => { r.result.close(); ok(q.result) } } }))
+    await p.addInitScript(() => { if (sessionStorage.sehat) return; for (const n of ['getAll', 'openCursor']) { const f = IDBObjectStore.prototype[n]; IDBObjectStore.prototype[n] = function (...a) { if (this.name === 'kv') throw new DOMException('Failed to read large IndexedDB value', 'DataError'); return f.apply(this, a) } } })
+    await p.reload(); await h.ada(/gagal dibaca/); await p.waitForTimeout(9500); sama(await ada(), 1, 'media saat gagal baca'); await p.evaluate(() => { sessionStorage.sehat = 1 }); await p.reload(); await p.waitForTimeout(9500); sama(await ada(), 0, 'media yatim saat sehat')
   },
 })

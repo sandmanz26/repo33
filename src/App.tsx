@@ -2,7 +2,7 @@ import { Activity, Component, Suspense, useEffect, useState, type ReactNode } fr
 import { ArrowLeft, CalendarDots, Dresser, GearSix, Info, PushPin } from '@phosphor-icons/react'
 import { ALAT, cariAlat, warnaKat } from './catalog'
 import { kembali, pergi, useRute } from './lib/router'
-import { useStored, setVal, getVal } from './lib/store'
+import { useStored, setVal, getVal, utuh } from './lib/store'
 import { adaTitipan, native } from './lib/files'
 import { DialogHost } from './ui/dialog'
 import { Btn, IkonBtn, Lembar } from './ui/kit'
@@ -65,6 +65,7 @@ export function App() {
   useEffect(() => { if (!r.startsWith('alat/')) { document.title = 'Laci'; } }, [r])
   const tab = [['laci', 'Laci', Dresser], ['hari', 'Hari ini', CalendarDots], ['atur', 'Data & info', GearSix]] as const
   return <>
+    {!utuh && <div className="gagal-baca" role="alert"><span>Catatanmu gagal dibaca dari penyimpanan. Isinya masih ada, tetapi apa pun yang kamu tulis sekarang tidak akan tersimpan.</span><Btn kecil onClick={() => location.reload()}>Buka ulang</Btn></div>}
     <Alatan id={r.startsWith('alat/') ? r.slice(5) : null} />
     {!r.startsWith('alat/') && <>
       {r === 'hari' ? <HariIni /> : r === 'atur' ? <Atur /> : <Rumah />}
