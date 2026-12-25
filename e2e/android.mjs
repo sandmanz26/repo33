@@ -41,6 +41,6 @@ const UJI = {
   async 'sidik jari dilaporkan jujur'() { const b = await Hp('bioAda', { nama: 'brankas' }); console.log('  ', JSON.stringify(b)); cek(b.bisa === false && b.ada === false, 'Emulator tanpa sidik jari mengaku bisa') },
 }
 const br = await chromium.launch(); await buatBahan(br); await br.close(); nyala(); await buka(); let gagal = 0
-for (const [n, f] of Object.entries(UJI)) { const t = Date.now(); try { await f(); console.log(`✓ ${n} ${((Date.now() - t) / 1000).toFixed(1)}s`) } catch (e) { gagal++; console.log(`✗ ${n}: ${e.message.split('\n').slice(0, 4).join(' ')}`); nyala(); await tunggu(500) } writeFileSync(join(OUT, n.replace(/ /g, '-') + '.png'), await hp.screenshot().catch(() => '')) }
+for (const [n, f] of Object.entries(UJI)) { const t = Date.now(); try { await f(); console.log(`✓ ${n} ${((Date.now() - t) / 1000).toFixed(1)}s`) } catch (e) { gagal++; console.log(`✗ ${n}: ${e.message.split('\n').slice(0, 4).join(' ')}`); try { nyala() } catch { console.log('Emulatornya mati, sisanya tidak bisa diuji'); process.exit(1) } await tunggu(500) } writeFileSync(join(OUT, n.replace(/ /g, '-') + '.png'), await hp.screenshot().catch(() => '')) }
 if (gagal) { try { writeFileSync(join(OUT, 'logcat.txt'), adb('logcat', '-d', '-t', '3000')) } catch { /* tidak wajib */ } }
 await hp.close(); console.log(`\n${Object.keys(UJI).length - gagal}/${Object.keys(UJI).length} lulus`); process.exit(gagal ? 1 : 0)
