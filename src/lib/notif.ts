@@ -8,7 +8,7 @@ export async function ingatkan(kunci: string, title: string, body: string, at: D
   if (!native || at.getTime() < Date.now()) return false
   const { LocalNotifications: L } = await import('@capacitor/local-notifications')
   if ((await L.requestPermissions()).display !== 'granted') return false
-  await L.schedule({ notifications: [{ id: idAngka(kunci), title, body, schedule: { at, allowWhileIdle: true } }] })
+  await L.schedule({ notifications: [{ id: idAngka(kunci), title, body, isExactNotification: false, schedule: { at, allowWhileIdle: true } }] })
   return true
 }
 export async function batalIngatkan(kunci: string) {
@@ -25,7 +25,7 @@ export async function ingatkanRutin(kunci: string, title: string, body: string, 
   if (!jam || !hari.length) return true
   if ((await L.requestPermissions()).display !== 'granted') return false
   const [hour, minute] = jam.split(':').map(Number)
-  await L.schedule({ notifications: hari.map(h => ({ id: id(h), title, body, schedule: { on: { weekday: h + 1, hour, minute }, allowWhileIdle: true } })) })
+  await L.schedule({ notifications: hari.map(h => ({ id: id(h), title, body, isExactNotification: false, schedule: { on: { weekday: h + 1, hour, minute }, allowWhileIdle: true } })) })
   return true
 }
 

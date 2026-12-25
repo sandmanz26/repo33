@@ -12,7 +12,7 @@ function Petak({ a, rinci }: { a: Alat; rinci?: boolean }) {
 export function Rumah() {
   const [q, setQ] = useState(''), [buka, setBuka] = useStored<string | null>('laci-terbuka', null), [sematan] = useStored<string[]>('sematan', []), [terakhir] = useStored<string[]>('terakhir', [])
   const hasil = saring(q), cepat = [...new Set([...sematan, ...terakhir])].map(cariAlat).filter(a => !!a).slice(0, 8)
-  const baris = [0, 2, 4].map(i => KATEGORI.slice(i, i + 2))
+  const baris = [0, 2, 4, 6].map(i => KATEGORI.slice(i, i + 2))
   return <main className="rumah">
     <header><h1>Laci</h1><span>{ALAT.length} alat, tanpa langganan</span></header>
     <div className="cari"><MagnifyingGlass size={22} weight="bold" /><input type="search" enterKeyHint="search" placeholder="Mau mengerjakan apa?" aria-label="Cari alat" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && hasil[0]) pergi('alat/' + hasil[0].id) }} />{q && <IkonBtn ikon={X} label="Hapus pencarian" onClick={() => setQ('')} />}</div>

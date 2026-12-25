@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="pindai" android:enabled="true" android:icon="@mipmap/ic_launcher_round" android:shortcutShortLabel="@string/pintas_pindai" android:shortcutLongLabel="@string/pintas_pindai_panjang">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="id.laci.app" android:targetClass="id.laci.app.MainActivity">
+            <extra android:name="buka" android:value="pindai" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="bukti" android:enabled="true" android:icon="@mipmap/ic_launcher_round" android:shortcutShortLabel="@string/pintas_bukti" android:shortcutLongLabel="@string/pintas_bukti_panjang">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="id.laci.app" android:targetClass="id.laci.app.MainActivity">
+            <extra android:name="buka" android:value="bukti" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="pindai-qr" android:enabled="true" android:icon="@mipmap/ic_launcher_round" android:shortcutShortLabel="@string/pintas_pindai_qr" android:shortcutLongLabel="@string/pintas_pindai_qr_panjang">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="id.laci.app" android:targetClass="id.laci.app.MainActivity">
+            <extra android:name="buka" android:value="pindai-qr" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="rekam" android:enabled="true" android:icon="@mipmap/ic_launcher_round" android:shortcutShortLabel="@string/pintas_rekam" android:shortcutLongLabel="@string/pintas_rekam_panjang">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="id.laci.app" android:targetClass="id.laci.app.MainActivity">
+            <extra android:name="buka" android:value="rekam" />
+        </intent>
+    </shortcut>
+</shortcuts>

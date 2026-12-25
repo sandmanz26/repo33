@@ -4,7 +4,7 @@
   color-scheme: light;
   --dinding: #e6e8e9; --muka: #fff; --isian: #f1f3f4; --tinta: #15181a; --tinta2: #555c61; --garis: #cfd4d7; --tekan: #dfe3e5;
   --utama: #15181a; --di-utama: #fff; --bahaya: #b3202c; --baik: #1f7a4a;
-  --biru: #1d4f9e; --oranye: #ee7a2d; --hijau: #2a6f4b; --kuning: #f4bb24; --merah: #a9203f; --grafit: #3a4146;
+  --biru: #1d4f9e; --oranye: #ee7a2d; --hijau: #2a6f4b; --kuning: #f4bb24; --merah: #a9203f; --grafit: #3a4146; --baja: #4b7284; --pasir: #d9c7a3;
   --krom-a: #8b949a; --krom-b: #fbfcfc; --krom-c: #c0c7cb; --krom-d: #7c858b;
   --font: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --atas: env(safe-area-inset-top, 0px); --bawah: env(safe-area-inset-bottom, 0px);
@@ -13,11 +13,11 @@
   color-scheme: dark;
   --dinding: #131517; --muka: #1d2022; --isian: #282c2f; --tinta: #f1f3f4; --tinta2: #a6aeb3; --garis: #383e42; --tekan: #2e3336;
   --utama: #f1f3f4; --di-utama: #15181a; --bahaya: #ef6a72; --baik: #58c08a;
-  --biru: #2a61ba; --oranye: #e5762c; --hijau: #2f7d55; --kuning: #e9b021; --merah: #b8294a; --grafit: #4a5258;
+  --biru: #2a61ba; --oranye: #e5762c; --hijau: #2f7d55; --kuning: #e9b021; --merah: #b8294a; --grafit: #4a5258; --baja: #527c8f; --pasir: #cdb98f;
   --krom-a: #3d4448; --krom-b: #99a2a7; --krom-c: #626b70; --krom-d: #2f3538;
 }
 .biru { --c: var(--biru); --dc: #fff } .oranye { --c: var(--oranye); --dc: #15181a } .hijau { --c: var(--hijau); --dc: #fff }
-.kuning { --c: var(--kuning); --dc: #15181a } .merah { --c: var(--merah); --dc: #fff } .grafit { --c: var(--grafit); --dc: #fff }
+.kuning { --c: var(--kuning); --dc: #15181a } .merah { --c: var(--merah); --dc: #fff } .grafit { --c: var(--grafit); --dc: #fff } .baja { --c: var(--baja); --dc: #fff } .pasir { --c: var(--pasir); --dc: #15181a }
 
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent }
 html { -webkit-text-size-adjust: 100%; overscroll-behavior-y: none }
@@ -135,3 +135,33 @@ dialog { border: 0; color: inherit; padding: 0; max-width: none; max-height: non
 .warna-pil { display: flex; gap: 10px; flex-wrap: wrap } .warna-pil button { width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--garis) } .warna-pil [aria-pressed='true'] { border-color: var(--tinta); box-shadow: inset 0 0 0 3px var(--muka) }
 @media (min-width: 700px) { .rak ul { grid-template-columns: repeat(3, 1fr) } .panel { min-height: 136px } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important } }
+
+/* ---------- Alat lapangan dan ukur ---------- */
+.kendali-kamera { position: absolute; top: 8px; right: 8px; display: grid; gap: 8px } .kendali-kamera .ikon-btn { background: rgb(0 0 0 / .55); color: #fff } .kendali-kamera [aria-pressed='true'] { background: #fff; color: #15181a }
+.foto-kecil { display: block; width: 100%; aspect-ratio: 1; padding: 0; border-radius: 8px; overflow: hidden; background: var(--isian) } .foto-kecil img { width: 100%; height: 100% }
+.galeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px }
+.rana { position: absolute; bottom: 14px; left: 50%; translate: -50% 0; width: 74px; height: 74px; border-radius: 50%; background: #fff; border: 5px solid #fff; box-shadow: inset 0 0 0 3px #15181a, 0 0 0 2px rgb(0 0 0 / .35) } .rana:active { background: #d9dddf } .rana.rekam { background: #d3283a }
+.nilai-besar { font-size: 76px; font-weight: 800; letter-spacing: -.05em; line-height: 1; text-align: center } .nilai-besar small { font-size: 24px; letter-spacing: -.01em; font-weight: 650; margin-left: 4px }
+.baris-ket { display: flex; justify-content: space-between; gap: 12px; align-items: baseline }
+.cap-langsung { position: absolute; inset: auto 0 0; display: flex; gap: 12px; padding: 34px 14px 12px; color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / .66) 34px); font-size: 12.5px; line-height: 1.35; pointer-events: none } .cap-langsung b { font-size: 32px; line-height: 1; letter-spacing: -.03em; padding-right: 12px; border-right: 3px solid #f4bb24; align-self: start } .cap-langsung span > span { display: block; overflow-wrap: anywhere }
+.baris-rana { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px } .baris-rana .btn { background: var(--muka) } .baris-rana .rana { position: static; translate: none; box-shadow: 0 0 0 3px var(--tinta), inset 0 0 0 3px #fff; background: var(--c); border-color: var(--muka) }
+.butir { display: grid; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--garis) } .butir:last-child { border: 0; padding-bottom: 0 } .butir b { font-weight: 600 } .butir .perlu { color: var(--bahaya); font-weight: 600 } .butir .aksi { margin: -4px 0 -6px -10px }
+.tiga-jwb { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px } .tiga-jwb button { min-height: 44px; padding: 0 4px; border-radius: 8px; background: var(--isian); font-weight: 600; font-size: 14px; line-height: 1.15 } .tiga-jwb [aria-checked='true'] { background: var(--tinta); color: var(--muka) } .tiga-jwb .ok[aria-checked='true'] { background: var(--baik); color: var(--muka) } .tiga-jwb .tidak[aria-checked='true'] { background: var(--bahaya); color: var(--muka) }
+.bidik { position: absolute; border: 3px solid #fff; border-radius: 18px; box-shadow: 0 0 0 400px rgb(0 0 0 / .4) } .bidik.kena { animation: kena .5s } @keyframes kena { 0% { border-color: #46d17a; border-width: 9px } }
+.struk { font: 500 12.5px/1.4 ui-monospace, 'Roboto Mono', Menlo, monospace; background: #fff; color: #111; padding: 14px; border-radius: 6px; overflow-x: auto; margin: 0; width: fit-content; max-width: 100%; justify-self: center }
+.rak-barang { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px } .rak-barang button { position: relative; display: grid; gap: 2px; align-content: space-between; min-height: 82px; padding: 10px 12px; border-radius: 9px; background: var(--isian); text-align: left } .rak-barang b { font-weight: 650; line-height: 1.2; overflow-wrap: anywhere } .rak-barang small { color: var(--bahaya); font-weight: 600 } .rak-barang i { position: absolute; top: -6px; right: -4px; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 14px; background: var(--c); color: var(--dc); font-size: 14px; font-style: normal; font-weight: 700; line-height: 28px; text-align: center }
+.bar-kasir { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 3; display: flex; gap: 10px; align-items: center; padding: 8px 8px 8px 14px; border-radius: 12px; background: var(--tinta); color: var(--muka) } .bar-kasir > button:first-child { display: flex; gap: 12px; align-items: center; flex: 1; text-align: left; min-height: 48px; color: inherit; padding: 0 } .bar-kasir small { display: block; opacity: .8 } .bar-kasir b { font-size: 20px } .bar-kasir .btn { min-width: 110px }
+.peta-garis { width: 100%; background: var(--isian); border-radius: 10px; display: block }
+.gelembung { width: min(100%, 300px); justify-self: center } .gelembung circle, .gelembung path { transition: fill .15s }
+.tabung { position: relative; height: 74px; border-radius: 37px; background: var(--isian); overflow: hidden } .tabung::before { content: ''; position: absolute; inset: 0 calc(50% - 45px); border: solid var(--tinta); border-width: 0 3px } .tabung i { position: absolute; top: 9px; width: 76px; height: 56px; margin-left: -38px; border-radius: 28px; background: var(--c); border: 2px solid var(--tinta) }
+.foto-titik { position: relative; overflow: hidden; background: #000; border-radius: 10px; touch-action: none; width: 100%; user-select: none; -webkit-user-select: none } .lup { position: absolute; top: 8px; width: 110px; height: 110px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .5) }
+.langkah { margin: 0; padding-left: 20px; display: grid; gap: 8px }
+.kaca video { scale: var(--z) } .tautan { padding: 0; font-weight: 650; text-decoration: underline; min-height: 0; display: inline }
+.hud { position: fixed; inset: 0; z-index: 90; background: #000; color: #7dffb0; display: grid; place-content: center; text-align: center } .hud b { font-size: min(52vw, 60vh); line-height: .85; letter-spacing: -.06em } .hud span { font-size: 24px; font-weight: 650; margin-top: 18px } .hud .ikon-btn { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: 14px; color: #fff }
+.titik-surya { position: absolute; translate: -50% -50%; width: 30px; height: 30px; border-radius: 15px; background: rgb(0 0 0 / .6); border: 2px solid #f4bb24; color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center } .titik-surya.kini { width: 54px; height: 54px; border-radius: 27px; background: rgb(244 187 36 / .55); border-width: 4px } .tanda-kamera { position: absolute; bottom: 14px; padding: 6px 12px; border-radius: 8px; background: rgb(0 0 0 / .7); color: #fff }
+.besar-teks { font-size: 18px } .besar-teks > div { padding-block: 9px }
+.tiap-km { display: grid; gap: 6px } .tiap-km > div { display: grid; grid-template-columns: 34px 1fr 62px; align-items: center; gap: 8px } .tiap-km i { height: 20px; border-radius: 4px; background: var(--c) } .tiap-km b { text-align: right; font-variant-numeric: tabular-nums }
+.mingguan { display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; height: 130px } .mingguan span { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; height: 100% } .mingguan i { width: 100%; background: var(--c); border-radius: 4px 4px 0 0; min-height: 3px } .mingguan small { font-size: 11px; opacity: .8 }
+.gel { width: 100%; touch-action: none; cursor: pointer } .pemutar { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center }
+.malam { position: fixed; inset: 0; z-index: 90; background: #000; color: #55595c; display: grid; place-content: center; text-align: center; gap: 12px } .malam b { font-size: 84px; font-weight: 600; letter-spacing: -.04em; line-height: 1 }
+.grid-tiga { position: absolute; inset: 0; background: linear-gradient(90deg, transparent 33.2%, #fff8 33.2% 33.5%, transparent 33.5% 66.5%, #fff8 66.5% 66.8%, transparent 66.8%), linear-gradient(transparent 33.2%, #fff8 33.2% 33.5%, transparent 33.5% 66.5%, #fff8 66.5% 66.8%, transparent 66.8%); pointer-events: none } .dipilih { outline: 4px solid var(--c); outline-offset: 1px; border-radius: 8px }

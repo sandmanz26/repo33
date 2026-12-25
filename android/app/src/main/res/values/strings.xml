@@ -4,4 +4,12 @@
     <string name="title_activity_main">Laci</string>
     <string name="package_name">id.laci.app</string>
     <string name="custom_url_scheme">id.laci.app</string>
+    <string name="pintas_pindai">Pindai</string>
+    <string name="pintas_pindai_panjang">Pindai dokumen</string>
+    <string name="pintas_bukti">Bukti</string>
+    <string name="pintas_bukti_panjang">Kamera bukti</string>
+    <string name="pintas_pindai_qr">Pindai QR</string>
+    <string name="pintas_pindai_qr_panjang">Pindai QR &amp; barcode</string>
+    <string name="pintas_rekam">Rekam</string>
+    <string name="pintas_rekam_panjang">Rekam suara</string>
 </resources>

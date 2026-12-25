@@ -1,8 +1,9 @@
 import type { ReadResult } from 'zxing-wasm/reader'
-export async function bacaKode(src: Blob | ImageData): Promise<ReadResult | null> {
+/** teliti: juga mencari kode yang miring, kecil, atau kabur. Beberapa kali lebih lambat, jadi untuk video hanya sesekali. */
+export async function bacaKode(src: Blob | ImageData, teliti = true): Promise<ReadResult | null> {
   const z = await import('zxing-wasm/reader'), u = new URL('./vendor/zxing/zxing_reader.wasm', document.baseURI).href
   z.prepareZXingModule({ overrides: { locateFile: () => u } })
-  return (await z.readBarcodes(src, { tryHarder: true, maxNumberOfSymbols: 1 })).find(r => r.isValid) ?? null
+  return (await z.readBarcodes(src, { tryHarder: teliti, tryRotate: teliti, tryInvert: teliti, tryDownscale: teliti, maxNumberOfSymbols: 1 })).find(r => r.isValid) ?? null
 }
 export interface Isi { jenis: string; judul: string; rinci: [string, string][]; url?: string; awas: string[]; salin: string }
 export function tafsir(t: string): Isi {

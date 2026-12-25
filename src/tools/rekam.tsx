@@ -1,0 +1,35 @@
+import { useEffect, useRef, useState } from 'react'
+import { Flag, Microphone, Pause, Play, Record, SkipBack, SkipForward, Stop, Trash } from '@phosphor-icons/react'
+import { Btn, Catatan, Hasil, IkonBtn, Kosong, Pilih, Saklar, Teks, useKerja } from '../ui/kit'
+import { bisaJeda, hening, jedaRekam, lamaRekam, mulaiRekam, selesaiRekam, tandaiRekam, useRekam, type Rekaman } from '../lib/rekam-suara'
+import { useMedia, wajibMedia } from '../lib/media'
+import { sisipkan, useStored } from '../lib/store'
+import { native, type Berkas } from '../lib/files'
+import { durasi, jam, num, tgl, ymd } from '../lib/format'
+import { getar } from '../lib/notif'
+import { terhapus } from '../ui/dialog'
+
+const judul = (r: Rekaman) => r.nama || `Rekaman ${tgl(ymd(new Date(r.t)), { day: 'numeric', month: 'short' })} ${jam(r.t)}`
+function Gel({ g, tanda, maju, detik, ke }: { g: number[]; tanda: number[]; maju?: number; detik: number; ke?: (t: number) => void }) {
+  const N = 90, s = g.length <= N ? g : Array.from({ length: N }, (_, i) => Math.max(...g.slice(Math.floor((i * g.length) / N), Math.floor(((i + 1) * g.length) / N) || 1)))
+  return <svg viewBox="0 0 360 90" className="gel" role={ke ? 'slider' : 'img'} aria-label="Bentuk suara" aria-valuenow={maju} onPointerDown={e => { if (!ke) return; const r = e.currentTarget.getBoundingClientRect(); ke(((e.clientX - r.left) / r.width) * detik) }}>{s.map((v, i) => { const h = 4 + v * .78; return <rect key={i} x={i * 4} width={2.6} rx={1.3} y={45 - h / 2} height={h} fill="var(--c)" opacity={maju === undefined || i / s.length < maju / detik ? 1 : .4} /> })}{tanda.map((t, i) => <path key={i} d={`M${(t / detik) * 360} 0V90`} stroke="var(--tinta)" strokeWidth={2} />)}</svg>
+}
+function Putar({ r, ubah, hapus, tutup }: { r: Rekaman; ubah: (p: Partial<Rekaman>) => void; hapus: () => void; tutup: () => void }) {
+  const u = useMedia(r.k), a = useRef<HTMLAudioElement>(null), [t, setT] = useState(0), [jln, setJln] = useState(false), [laju, setLaju] = useStored('rekam-laju', 1), [lewati, setLewati] = useStored('rekam-lewati', false), [jadi, setJadi] = useState<Berkas[]>([]), k = useKerja(), h = hening(r.gel), hemat = h.reduce((q, [x, y]) => q + y - x, 0)
+  useEffect(() => { if (a.current) { a.current.playbackRate = laju; a.current.preservesPitch = true } }, [laju, u])
+  useEffect(() => { if (!jln) return; const id = setInterval(() => { const e = a.current; if (!e) return; if (lewati) { const s = h.find(([x, y]) => e.currentTime >= x && e.currentTime < y - .15); if (s) e.currentTime = s[1] } setT(e.currentTime) }, 80); return () => clearInterval(id) }, [jln, lewati]) // eslint-disable-line
+  const ke = (x: number) => { if (a.current) { a.current.currentTime = Math.max(0, Math.min(r.detik, x)); setT(a.current.currentTime) } }
+  return <><div className="kotak"><Teks value={r.nama} on={nama => ubah({ nama })} placeholder={judul({ ...r, nama: '' })} aria-label="Nama rekaman" /><Gel g={r.gel} tanda={r.tanda} maju={t} detik={r.detik} ke={ke} /><audio ref={a} src={u || undefined} onPlay={() => { setJln(true); a.current!.playbackRate = laju }} onPause={() => setJln(false)} onEnded={() => setJln(false)} />
+      <div className="pemutar"><IkonBtn ikon={SkipBack} label="Mundur 10 detik" onClick={() => ke(t - 10)} /><Btn jenis="utama" ikon={jln ? Pause : Play} disabled={!u} onClick={() => (jln ? a.current!.pause() : a.current!.play())}>{durasi(t)} / {durasi(r.detik)}</Btn><IkonBtn ikon={SkipForward} label="Maju 10 detik" onClick={() => ke(t + 10)} /></div><Pilih label="Kecepatan" value={laju} on={setLaju} opsi={[.75, 1, 1.25, 1.5, 2].map(x => [x, `${num(x, 2)}×`] as const)} /><Saklar label="Lewati bagian hening" hint={hemat > 2 ? `Lebih singkat ${durasi(hemat)}.` : 'Tidak ada hening yang berarti di rekaman ini.'} value={lewati} on={setLewati} /></div>
+    <div className="kotak"><div className="baris-ket"><h2>Penanda</h2><Btn kecil ikon={Flag} onClick={() => ubah({ tanda: [...r.tanda, Math.round(t * 10) / 10].sort((x, y) => x - y) })}>Tandai di {durasi(t)}</Btn></div>{r.tanda.length ? <div className="aksi kiri">{r.tanda.map((x, i) => <Btn key={i} kecil onClick={() => ke(x)}>{durasi(x)}</Btn>)}</div> : <p className="redup">Tandai bagian penting supaya mudah dicari lagi.</p>}</div>
+    {k.bar ?? <Btn jenis="utama" onClick={() => k.jalan('Menyiapkan berkas', async () => setJadi([{ name: judul(r) + (r.tipe.includes('mp4') ? '.m4a' : '.webm'), blob: await wajibMedia(r.k) }]))}>Simpan atau bagikan</Btn>}<Hasil files={jadi} dari="rekam" /><div className="aksi"><Btn ikon={Trash} onClick={hapus}>Hapus</Btn><Btn onClick={tutup}>Kembali ke daftar</Btn></div></>
+}
+export default function RekamSuara() {
+  const [l, setL] = useStored<Rekaman[]>('rekaman', []), [buka, setBuka] = useState<string | null>(null), k = useRekam(), kerja = useKerja(), [, tik] = useState(0), r = l.find(x => x.id === buka)
+  useEffect(() => { if (!k) return; const id = setInterval(() => tik(x => x + 1), 500); return () => clearInterval(id) }, [k])
+  const hapus = (x: Rekaman) => { const i = l.indexOf(x); setBuka(null); setL(o => o.filter(y => y.id !== x.id)); terhapus('Rekaman dihapus', () => setL(o => sisipkan(o, x, i))) }
+  if (r) return <Putar key={r.id} r={r} ubah={p => setL(o => o.map(x => (x.id === r.id ? { ...x, ...p } : x)))} hapus={() => hapus(r)} tutup={() => setBuka(null)} />
+  return <><div className="kotak" style={{ textAlign: 'center' }}>{k ? <><div className="nilai-besar" style={{ fontSize: 62 }} data-testid="lama">{durasi(lamaRekam(k))}</div><Gel g={k.gel.slice(-90)} tanda={[]} detik={1} />{k.tanda.length > 0 && <p className="redup">{k.tanda.length} penanda</p>}<div className="aksi">{bisaJeda && <Btn ikon={k.jeda ? Play : Pause} onClick={jedaRekam}>{k.jeda ? 'Lanjut' : 'Jeda'}</Btn>}<Btn ikon={Flag} onClick={() => { tandaiRekam(); getar() }}>Tandai</Btn><Btn jenis="utama" ikon={Stop} disabled={kerja.sibuk} onClick={() => kerja.jalan('Menyimpan', async () => { const id = await selesaiRekam(); if (id) setBuka(id) })}>Selesai</Btn></div>{kerja.bar}</> : kerja.bar ?? <Btn jenis="utama" ikon={Record} style={{ minHeight: 64, fontSize: 20 }} onClick={() => kerja.jalan('Membuka mikrofon', mulaiRekam)}>Rekam</Btn>}<p className="redup kecil-teks">{native ? 'Layar boleh mati selama merekam. Di Android, telepon masuk bisa membuat suaranya hening.' : 'Di browser, layar harus tetap menyala. Aplikasi Android bisa merekam dengan layar mati.'}</p></div>
+    {l.length ? <div className="kotak"><h2>Rekaman</h2><ul className="daftar">{[...l].reverse().map(x => <li key={x.id}><button type="button" className="utama-b" onClick={() => setBuka(x.id)}><b>{judul(x)}</b><small>{tgl(ymd(new Date(x.t)), { weekday: 'short', day: 'numeric', month: 'short' })}, {durasi(x.detik)}{x.tanda.length > 0 && `, ${x.tanda.length} penanda`}</small></button><IkonBtn ikon={Trash} label={`Hapus ${judul(x)}`} onClick={() => hapus(x)} /></li>)}</ul></div> : !k && <Kosong ikon={Microphone} judul="Rapat, kuliah, atau wawancara">Lamanya tidak dibatasi. Bagian hening bisa dilewati saat diputar.</Kosong>}
+    <Catatan>Minta izin dulu sebelum merekam orang lain.</Catatan></>
+}

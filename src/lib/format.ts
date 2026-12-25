@@ -42,6 +42,8 @@ export function terbilang(n: number): string {
 export const csv = (rows: (string | number)[][]) =>
   '\ufeff' + rows.map(r => r.map(c => { let s = String(c); if (typeof c === 'string' && /^[=+\-@\t]/.test(s)) s = "'" + s; return /[",\n;]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s }).join(',')).join('\r\n')
 
+export const berkasCsv = (rows: (string | number)[][]) => new Blob([csv(rows)], { type: 'text/csv' })
+
 export function parseTabel(t: string): string[][] {
   t = t.replace(/^\ufeff/, '')
   const first = t.split('\n')[0]
