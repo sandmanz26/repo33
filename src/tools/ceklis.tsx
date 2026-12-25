@@ -35,10 +35,10 @@ function Baris({ b, i, set, kamera }: { b: Butir; i: Isi; set: (x: Isi) => void;
   return <li className="butir"><div className="baris-ket"><b>{b.t}{b.wajibFoto && !i.foto?.length && i.j !== 'na' && <small className="perlu"> perlu foto</small>}</b></div>
     {b.tipe === 'cek' ? <div className="tiga-jwb" role="radiogroup" aria-label={b.t}>{(['ok', 'tidak', 'na'] as Jwb[]).map(j => <button type="button" key={j} role="radio" aria-checked={i.j === j} className={j} onClick={() => set({ ...i, j: i.j === j ? undefined : j })}>{JWB[j]}</button>)}</div>
       : b.tipe === 'pilih' ? <Pilih berjudul label={b.t} value={i.v ?? ''} on={v => set({ ...i, v })} opsi={b.opsi!.map(x => [x, x] as const)} />
-        : b.tipe === 'angka' ? <span className="uang akhir"><input className="isian" inputMode="decimal" aria-label={b.t} value={i.v ?? ''} onChange={e => set({ ...i, v: e.target.value.replace(/[^\d.,-]/g, '') })} /><i>{b.satuan}</i></span> : <Area rows={2} aria-label={b.t} value={i.v ?? ''} on={v => set({ ...i, v })} />}
+        : b.tipe === 'angka' ? <span className="uang akhir"><input className="isian" inputMode="decimal" aria-label={b.t} value={i.v ?? ''} onChange={e => set({ ...i, v: e.target.value.replace(/[^\d.,-]/g, '') })} /><i>{b.satuan}</i></span> : <Area rows={1} aria-label={b.t} value={i.v ?? ''} on={v => set({ ...i, v })} />}
     {(cat || i.j === 'tidak') && <Teks aria-label={`Catatan untuk ${b.t}`} placeholder={i.j === 'tidak' ? 'Apa masalahnya?' : 'Catatan'} value={i.ket ?? ''} on={ket => set({ ...i, ket })} />}
     {!!i.foto?.length && <Galeri ks={i.foto} hapus={k => set({ ...i, foto: i.foto!.filter(x => x !== k) })} />}
-    <div className="aksi kiri"><Btn kecil jenis="polos" ikon={Camera} onClick={kamera}>Foto</Btn>{!cat && i.j !== 'tidak' && <Btn kecil jenis="polos" ikon={NotePencil} onClick={() => setCat(true)}>Catatan</Btn>}</div></li>
+    <div className="aksi kiri"><Btn kecil jenis="polos" ikon={Camera} onClick={kamera}>Foto</Btn>{b.tipe !== 'teks' && !cat && i.j !== 'tidak' && <Btn kecil jenis="polos" ikon={NotePencil} onClick={() => setCat(true)}>Catatan</Btn>}</div></li>
 }
 
 function Isian({ l, set, tutup }: { l: L; set: (f: (o: L) => L) => void; tutup: () => void }) {

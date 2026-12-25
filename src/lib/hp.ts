@@ -13,6 +13,8 @@ interface PluginHp {
   layananStatus(): Promise<{ jenis: Jenis | null; mulai: number; galat: string | null }>; layananBaris(o: { jenis?: Jenis; dari: number }): Promise<{ baris: string[] }>; layananBuang(o: { jenis: Jenis }): Promise<void>
   rekamanBerkas(): Promise<{ ada: boolean; path: string }>
   bioAda(o: { nama: string }): Promise<{ bisa: boolean; ada: boolean }>; bioSimpan(o: { nama: string; data: string; judul: string }): Promise<void>; bioBuka(o: { nama: string; judul: string }): Promise<{ data: string }>; bioHapus(o: { nama: string }): Promise<void>
+  addListener(n: 'bagikan', f: (d: { berkas: { path: string; nama: string; tipe: string }[]; gagal: number; teks?: string | null }) => void): Promise<PluginListenerHandle>
+  addListener(n: 'pintasan', f: (d: { alat: string }) => void): Promise<PluginListenerHandle>
   addListener(n: string, f: (d: never) => void): Promise<PluginListenerHandle>
 }
 export const Hp = registerPlugin<PluginHp>('Hp')

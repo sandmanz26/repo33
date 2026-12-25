@@ -8,6 +8,7 @@ import { createRequire } from 'node:module'
 import { PDFDocument, PDFName, StandardFonts } from '@cantoo/pdf-lib'
 import { unzipSync } from 'fflate'
 import { BAHAN, buatBahan } from './bahan.mjs'
+import ujiHp, { PALSU } from './hp.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
@@ -22,13 +23,13 @@ class Hp {
   t(nama, exact = true) { return this.p.getByRole('button', { name: nama, exact }) }
   id(t) { return this.p.locator(`[data-testid="${t}"]:not([style*="display: none"] *)`) }
   klik(nama, exact) { return this.t(nama, exact).first().click() }
-  opsi(nama) { return this.p.getByRole('radio', { name: nama, exact: true }).first().click() }
+  opsi(nama) { return this.p.getByRole('radio', { name: nama, exact: typeof nama === 'string' }).first().click() }
   kolom(label) { return this.p.locator('label.kolom').filter({ has: this.p.locator('.lbl').getByText(label, { exact: true }) }).locator('input, textarea').first() }
   isi(label, v) { return this.kolom(label).fill(String(v)) }
   kirim() { return this.p.locator('dialog button[type=submit]').click() }
   ambil(...f) { return this.id('berkas').first().setInputFiles(f.map(b)) }
   teks(id) { return this.p.getByTestId(id).first().innerText() }
-  ada(t) { return this.p.getByText(t).first().waitFor() }
+  ada(t, timeout) { return this.p.getByText(t).filter({ visible: true }).first().waitFor({ timeout }) }
   /** Menunggu kartu hasil lalu mengunduhnya. */
   async unduh() { const h = this.id('hasil'); await h.waitFor({ timeout: 60_000 }); return this.ambilUnduhan(() => h.getByRole('button', { name: 'Simpan', exact: true }).click()) }
   async ambilUnduhan(f) { const [d] = await Promise.all([this.p.waitForEvent('download'), f()]), buf = readFileSync(await d.path()); return { nama: d.suggestedFilename(), buf } }
@@ -151,6 +152,7 @@ const UJI = {
   async '_cari-dan-lanjut'(h) { await h.p.goto(h.url); await h.p.getByLabel('Cari alat').fill('200 kb'); await h.klik(/^Kompres foto/); await h.ambil('foto.jpg'); await h.klik('Kompres foto'); await h.p.getByTestId('hasil').waitFor(); await h.klik('Cap KTP'); await h.kolom('Diberikan kepada').waitFor(); await h.p.goBack(); await h.p.goBack(); await h.ada('Dokumen') },
   async '_offline'(h) { await h.p.goto(h.url + '#/atur'); await h.p.evaluate(() => navigator.serviceWorker.ready); await h.p.reload(); await h.klik('Siapkan semua'); await h.p.getByText('Semua mesin sudah terunduh', { exact: false }).waitFor({ timeout: 60_000 }); await h.p.context().setOffline(true); await h.p.reload(); await h.ada('Data & info'); await h.buka('teks'); await h.ambil('teks.png'); await h.p.getByTestId('ocr').waitFor({ timeout: 60_000 }); await h.buka('hapus-latar'); await h.ambil('foto.jpg'); await h.t('Buat PNG transparan').waitFor({ timeout: 60_000 }) },
 }
+Object.assign(UJI, ujiHp({ cek, sama, teksPdf }))
 
 const pilih = process.argv.slice(2), nama = Object.keys(UJI).filter(n => !pilih.length || pilih.includes(n))
 if (!pilih.length) { const kat = [...readFileSync(join(import.meta.dirname, '../src/catalog.ts'), 'utf8').matchAll(/tools\/([a-z-]+)'/g)].map(m => m[1]); for (const k of kat) cek(UJI[k], `Alat ${k} belum punya uji`) }
@@ -160,7 +162,7 @@ const br = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--u
 let gagal = 0; const antre = [...nama]
 await Promise.all(Array.from({ length: 4 }, async () => {
   while (antre.length) {
-    const n = antre.shift(), c = await br.newContext({ viewport: { width: 390, height: 800 }, locale: 'id-ID', timezoneId: 'Asia/Jakarta', permissions: ['camera', 'microphone', 'clipboard-read', 'clipboard-write'], acceptDownloads: true }), p = await c.newPage(), galat = [], t0 = Date.now(); p.setDefaultTimeout(12_000)
+    const n = antre.shift(), c = await br.newContext({ viewport: { width: 390, height: 800 }, locale: 'id-ID', timezoneId: 'Asia/Jakarta', permissions: ['camera', 'microphone', 'clipboard-read', 'clipboard-write'], acceptDownloads: true }); await c.addInitScript(PALSU); const p = await c.newPage(), galat = [], t0 = Date.now(); p.setDefaultTimeout(12_000)
     // Satu-satunya jaringan yang boleh disentuh adalah aplikasi itu sendiri.
     p.on('request', r => { if (!r.url().startsWith(url) && !/^(blob|data):/.test(r.url())) galat.push('Menghubungi luar: ' + r.url()) }); p.on('pageerror', e => galat.push('Error halaman: ' + e.message))
     try { const h = new Hp(p, url); if (!n.startsWith('_')) await h.buka(n); await UJI[n](h); const w = await p.evaluate(() => document.documentElement.scrollWidth); cek(w <= 390, `Layar melebar ${w}px`); cek(!galat.length, galat.join('; ')); console.log(`✓ ${n} ${((Date.now() - t0) / 1000).toFixed(1)}s`) } catch (e) { gagal++; console.log(`✗ ${n}: ${e.message.split('\n').slice(0, 3).join(' ')} ${galat.join('; ')}`) }

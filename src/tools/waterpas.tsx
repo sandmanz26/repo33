@@ -6,10 +6,10 @@ import { useGravitasi } from '../lib/pakai-gerak'
 import { useStored } from '../lib/store'
 import { persen, sudut, taraBalik, tinggiBenda } from '../lib/sinyal'
 import { getar, layarMenyala } from '../lib/notif'
-import { num } from '../lib/format'
+import { num, numT } from '../lib/format'
 
 interface Tara { x: number; y: number; tepi: number }
-const NOL: Tara = { x: 0, y: 0, tepi: 0 }, dj = (d: number, n = 1) => `${num(Math.abs(d) < .05 ? 0 : d, n)}°`, bungkus = (d: number) => ((d + 540) % 360) - 180
+const NOL: Tara = { x: 0, y: 0, tepi: 0 }, dj = (d: number, n = 1) => `${numT(Math.abs(d) < .05 ? 0 : d, n)}°`, bungkus = (d: number) => ((d + 540) % 360) - 180
 export default function Waterpas() {
   const [mode, setMode] = useState<'pas' | 'busur' | 'tinggi'>('pas'), { g, ref, penjaga } = useGravitasi(), [tara, setTara] = useStored<Tara>('waterpas', NOL), [kunci, setKunci] = useState<[number, number, number] | null>(null), [nol, setNol] = useState<number | null>(null), [kal, setKal] = useState(false), lalu = useRef(false)
   useEffect(() => { layarMenyala(true); return () => void layarMenyala(false) }, [])

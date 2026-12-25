@@ -1,10 +1,103 @@
 {
-  "name": "Laci: 42 alat tanpa langganan", "short_name": "Laci", "lang": "id", "start_url": "./", "scope": "./", "display": "standalone",
-  "orientation": "portrait", "background_color": "#e6e8e9", "theme_color": "#e6e8e9",
-  "description": "42 alat yang biasanya berbayar. Semua diproses di perangkatmu.",
+  "name": "Laci: 64 alat tanpa langganan",
+  "short_name": "Laci",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e6e8e9",
+  "theme_color": "#e6e8e9",
+  "description": "64 alat yang biasanya berbayar. Semua diproses di perangkatmu.",
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "./icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ]
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Pindai dokumen",
+      "url": "./#/alat/pindai",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Kamera bukti",
+      "url": "./#/alat/bukti",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Pindai QR",
+      "url": "./#/alat/pindai-qr",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Rekam suara",
+      "url": "./#/alat/rekam",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "share_target": {
+    "action": "./bagikan",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "berkas",
+          "accept": [
+            "image/*",
+            "application/pdf",
+            "audio/*",
+            "video/*",
+            ".pdf",
+            ".jpg",
+            ".jpeg",
+            ".png",
+            ".webp",
+            ".heic",
+            ".mp3",
+            ".m4a",
+            ".mp4"
+          ]
+        }
+      ]
+    }
+  }
 }

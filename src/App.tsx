@@ -9,6 +9,8 @@ import { Btn, IkonBtn, Lembar } from './ui/kit'
 import { Rumah } from './Rumah'
 import { HariIni } from './HariIni'
 import { Atur } from './Atur'
+import { Masuk } from './Masuk'
+import { Berjalan } from './Berjalan'
 
 class Pagar extends Component<{ children: ReactNode }, { e: Error | null }> {
   state = { e: null as Error | null }
@@ -68,6 +70,7 @@ export function App() {
       {r === 'hari' ? <HariIni /> : r === 'atur' ? <Atur /> : <Rumah />}
       <nav className="tab" aria-label="Menu utama">{tab.map(([id, n, I]) => <button key={id} type="button" aria-current={(r === id || (id === 'laci' && !['hari', 'atur'].includes(r))) ? 'page' : undefined} onClick={() => pergi(id, true)}><I size={24} weight={r === id ? 'fill' : 'bold'} />{n}</button>)}</nav>
     </>}
+    <Berjalan rute={r} /><Masuk />
     <DialogHost />
   </>
 }

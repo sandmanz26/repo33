@@ -6,7 +6,7 @@ import { mulaiRute, selesaiRute } from '../lib/rekam-rute'
 import { gpx, keMeter, perKm, type Gerak, type Titik } from '../lib/geo'
 import { sisipkan, uid, useStored } from '../lib/store'
 import { useHari } from '../lib/hari'
-import { berkasCsv, dari, durasi, geser, jam, num, tgl, ymd } from '../lib/format'
+import { berkasCsv, dari, durasi, geser, jam, num, numT, tgl, ymd } from '../lib/format'
 import { ctx2d, kanvas, keBlob } from '../lib/image'
 import { bip, audioCtx } from '../lib/audio'
 import { getar } from '../lib/notif'
@@ -18,7 +18,7 @@ export interface Lari { id: string; g: G; t: number; detik: number; m: number; n
 const NAMA: Record<G, string> = { lari: 'Lari', jalan: 'Jalan kaki', sepeda: 'Sepeda' }, IKON = { lari: PersonSimpleRun, jalan: PersonSimpleWalk, sepeda: Bicycle }
 /** Lari dan jalan dinyatakan dalam menit per km, sepeda dalam km/jam. */
 export const laju = (g: Gerak, m: number, s: number) => (g === 'sepeda' ? `${num(s ? (m / s) * 3.6 : 0, 1)} km/jam` : m < 20 || !s ? '–' : `${durasi(s / (m / 1000))} /km`)
-const km = (m: number) => num(m / 1000, 2)
+const km = (m: number) => numT(m / 1000, 2)
 async function kartu(a: Lari) {
   const c = kanvas(1080, 1350), x = ctx2d(c), F = '"Schibsted Grotesk Variable", system-ui, sans-serif'; x.fillStyle = '#f4bb24'; x.fillRect(0, 0, 1080, 1350); const ps = a.titik, o = ps[0], q = ps.map(p => keMeter(p, o)), xs = q.map(p => p[0]), ys = q.map(p => p[1]), [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], s = Math.min(860 / Math.max(20, x1 - x0), 640 / Math.max(20, y1 - y0))
   x.strokeStyle = '#15181a'; x.lineWidth = 14; x.lineCap = x.lineJoin = 'round'; x.beginPath(); q.forEach((p, i) => { const X = 540 + (p[0] - (x0 + x1) / 2) * s, Y = 430 - (p[1] - (y0 + y1) / 2) * s; if (!i || ps[i].putus) x.moveTo(X, Y); else x.lineTo(X, Y) }); x.stroke()

@@ -10,7 +10,7 @@ import { konsumsi, type Isi } from '../lib/kerja'
 import { kepala, kisiFoto, nomori } from '../lib/laporan'
 import { Penulis, catatanHilang, jadiPdf } from '../lib/pdf'
 import { useHari } from '../lib/hari'
-import { berkasCsv, durasi, jam, num, rp, tambahBulan, tgl, ymd } from '../lib/format'
+import { berkasCsv, durasi, jam, num, numT, rp, tambahBulan, tgl, ymd } from '../lib/format'
 import type { Berkas } from '../lib/files'
 import type { LL } from '../lib/geo'
 import { kabar, terhapus } from '../ui/dialog'
@@ -33,7 +33,7 @@ export default function Perjalanan() {
   })
   const ekspor = () => setJadi([{ name: `perjalanan-${bln}.csv`, blob: berkasCsv([['Tanggal', 'Mulai', 'Selesai', 'Dari', 'Ke', 'Km', 'Keperluan', 'Kendaraan', 'Tol', 'Parkir', 'Penggantian km', 'Catatan', 'Sumber jarak'], ...[...bi].reverse().map(x => [x.hari, x.mulai ? jam(x.mulai) : '', x.selesai ? jam(x.selesai) : '', x.asal, x.ke, x.km, x.kerja ? 'Kerja' : 'Pribadi', x.kend, x.tol, x.parkir, x.kerja ? Math.round(x.km * tarif) : 0, x.ket, { gps: 'GPS', odo: 'Odometer', isi: 'Diisi sendiri' }[x.sumber]])]) }, ...(bbmBln.length ? [{ name: `bbm-${bln}.csv`, blob: berkasCsv([['Tanggal', 'Kendaraan', 'Odometer', 'Liter', 'Rupiah', 'Penuh'], ...bbmBln.map(x => [x.hari, x.kend, x.odo, x.liter, x.rp, x.penuh ? 'Ya' : 'Tidak'])]) }] : [])])
   const tempat = [...new Set(l.flatMap(x => [x.asal, x.ke]).filter(Boolean))], v = r?.sejak ? r.kini?.v : undefined
-  return <>{r ? <div className="kotak"><div className="nilai-besar" data-testid="km">{num(r.rute.jarak / 1000, 1)}<small>km</small></div><p className="redup" style={{ textAlign: 'center' }}>{durasi(detikRute(r))}{v !== undefined && `, ${num(v * 3.6)} km/jam`}</p>{r.rute.titik.length > 1 && <PetaGaris ps={r.rute.titik} tinggi={150} />}<KendaliRute k={r} judul="Mencatat perjalanan" selesai={akhiri} /></div>
+  return <>{r ? <div className="kotak"><div className="nilai-besar" data-testid="km">{numT(r.rute.jarak / 1000, 1)}<small>km</small></div><p className="redup" style={{ textAlign: 'center' }}>{durasi(detikRute(r))}{v !== undefined && `, ${num(v * 3.6)} km/jam`}</p>{r.rute.titik.length > 1 && <PetaGaris ps={r.rute.titik} tinggi={150} />}<KendaliRute k={r} judul="Mencatat perjalanan" selesai={akhiri} /></div>
     : <div className="kotak">{k.bar ?? <><Btn jenis="utama" ikon={Path} onClick={mulai}>Mulai perjalanan</Btn><div className="aksi"><Btn ikon={Plus} onClick={() => setF(kosong(hari, kend))}>Isi manual</Btn><Btn ikon={GasPump} onClick={() => setB({ id: '', hari, odo: 0, liter: 0, rp: 0, penuh: true, kend })}>Isi BBM</Btn></div></>}</div>}
     {(l.length > 0 || isi.length > 0) && <><div className="kotak"><div className="baris-ket" style={{ alignItems: 'center' }}><Btn kecil onClick={() => setBln(tambahBulan(bln + '-01', -1).slice(0, 7))}>Sebelumnya</Btn><b>{namaBln}</b><Btn kecil disabled={bln >= hari.slice(0, 7)} onClick={() => setBln(tambahBulan(bln + '-01', 1).slice(0, 7))}>Berikutnya</Btn></div></div>
       <Angka2 data={[['Penggantian', rp(total), 'besar'], ['Jarak kerja', `${num(km, 1)} km`], ['Tol dan parkir', rp(biaya)]]} />

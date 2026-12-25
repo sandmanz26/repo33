@@ -1,5 +1,7 @@
 const nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 })
 export const num = (n: number, d = 0) => (d ? new Intl.NumberFormat('id-ID', { maximumFractionDigits: d }).format(n) : nf.format(Math.round(n)))
+/** Desimalnya selalu tampil (5,0), supaya angka yang berubah tiap detik tidak melompat-lompat lebarnya. */
+export const numT = (n: number, d: number) => n.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d })
 export const rp = (n: number) => (n < 0 ? '−' : '') + 'Rp' + nf.format(Math.abs(Math.round(n)))
 export function rpShort(n: number) {
   const a = Math.abs(n), s = n < 0 ? '−' : ''

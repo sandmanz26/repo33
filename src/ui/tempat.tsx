@@ -5,11 +5,9 @@ import { KOTA } from '../lib/langit'
 import { posisi } from '../lib/hp'
 import { jarak } from '../lib/geo'
 import { useStored } from '../lib/store'
-import { num } from '../lib/format'
+import { WIB, namaZona, type Tempat } from '../lib/salat'
+export { WIB, namaZona, type Tempat }
 
-export interface Tempat { nama: string; lat: number; lon: number; zona: number; gps?: boolean }
-export const WIB: Record<number, string> = { 7: 'WIB', 8: 'WITA', 9: 'WIT' }
-export const namaZona = (z: number) => WIB[z] ?? `UTC${z < 0 ? '−' : '+'}${num(Math.abs(z), 2)}`
 /** Tempat yang sama dipakai alat Salat dan Matahari. */
 export const useTempat = () => useStored<Tempat>('tempat', KOTA[0])
 export function PilihTempat() {

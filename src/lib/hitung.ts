@@ -16,3 +16,13 @@ export function cariMirip(g: Float32Array, w: number, h: number, contoh: [number
   for (const c of calon) { let dekat = false; for (let dy = -1; dy <= 1 && !dekat; dy++) for (let dx = -1; dx <= 1 && !dekat; dx++) dekat = !!sel.get(key(c.x + dx * L, c.y + dy * L))?.some(q => (q.x - c.x) ** 2 + (q.y - c.y) ** 2 < jr); if (dekat) continue; o.push(c); const k = key(c.x, c.y); sel.set(k, [...(sel.get(k) ?? []), c]); if (o.length >= 3000) break }
   return o
 }
+
+/** Menaksir jari-jari benda dari satu ketukan: berjalan keluar ke 24 arah sampai terangnya berubah tajam, lalu diambil tengahnya. null kalau tepinya tidak jelas. */
+export function taksirJari(g: Float32Array, w: number, h: number, x: number, y: number): number | null {
+  const at = (u: number, v: number) => g[Math.round(v) * w + Math.round(u)], maks = Math.min(w, h) / 3, o: number[] = []
+  let j = 0, q = 0, n = 0; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) if (x + u >= 0 && x + u < w - 1 && y + v >= 0 && y + v < h - 1) { const a = at(x + u, y + v); j += a; q += a * a; n++ }
+  if (!n) return null; const m = j / n, batas = Math.max(22, 3 * Math.sqrt(Math.max(0, q / n - m * m)))
+  for (let i = 0; i < 24; i++) { const cx = Math.cos((i * Math.PI) / 12), cy = Math.sin((i * Math.PI) / 12); let beda = 0; for (let r = 2; r < maks; r++) { const u = x + cx * r, v = y + cy * r; if (u < 0 || v < 0 || u >= w - 1 || v >= h - 1) break; if (Math.abs(at(u, v) - m) > batas) { if (++beda >= 2) { o.push(r - 1); break } } else beda = 0 } }
+  if (o.length < 14) return null; o.sort((a, b) => a - b); const t = o[o.length >> 1], seragam = o.filter(r => Math.abs(r - t) < t * .4).length / o.length
+  return t >= 3 && seragam > .55 ? t : null
+}

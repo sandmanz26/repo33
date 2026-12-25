@@ -73,7 +73,7 @@ export const ALAT: Alat[] = [
   { id: 'tuner', nama: 'Tuner', kat: 'suara', ikon: I.Guitar, singkat: 'Setem gitar, ukulele, bass, dan biola', cari: 'stem gitar guitartuna nada chromatic ukulele bass', ganti: 'GuitarTuna Pro', layar: L(() => import('./tools/tuner')) },
   { id: 'metronom', nama: 'Metronom', kat: 'suara', ikon: I.Metronome, singkat: 'Ketukan presisi, birama, dan tap tempo', cari: 'metronome bpm tempo drum', ganti: 'Pro Metronome', layar: L(() => import('./tools/metronom')) },
   { id: 'rekam', nama: 'Rekam suara', kat: 'suara', ikon: I.Microphone, singkat: 'Rapat atau kuliah, layar boleh mati', cari: 'voice recorder perekam suara rapat kuliah wawancara catatan memo penanda hening', ganti: 'Aplikasi perekam premium', jujur: 'Belum bisa mengubah rekaman jadi tulisan.', layar: L(() => import('./tools/rekam')) },
-  { id: 'selang-waktu', nama: 'Stop motion & time-lapse', kat: 'suara', ikon: I.FilmReel, singkat: 'Rangkai foto jadi film pendek tanpa cap air', cari: 'stopmotion timelapse hyperlapse animasi film pendek interval konten', ganti: 'Stop Motion Studio Pro', harga: '$6,99 sekali bayar', layar: L(() => import('./tools/selang-waktu')) },
+  { id: 'selang-waktu', nama: 'Stop motion', kat: 'suara', ikon: I.FilmReel, singkat: 'Dan time-lapse, jadi video tanpa cap air', cari: 'stopmotion timelapse hyperlapse animasi film pendek interval konten', ganti: 'Stop Motion Studio Pro', harga: '$6,99 sekali bayar', layar: L(() => import('./tools/selang-waktu')) },
   // ---- Kode & kunci
   { id: 'buat-qr', nama: 'Buat QR', kat: 'kunci', ikon: I.QrCode, singkat: 'QR berlogo yang tak pernah kedaluwarsa', cari: 'sandi wifi tautan link menu qr code generator wifi whatsapp vcard kontak logo', ganti: 'QR Code Generator Pro', harga: '±$133 per tahun', layar: L(() => import('./tools/buat-qr')) },
   { id: 'pindai-qr', nama: 'Pindai QR & barcode', kat: 'kunci', ikon: I.Barcode, singkat: 'Lihat isi tautan sebelum membukanya', cari: 'scan qr scanner barcode wifi', terima: ['gambar'], ganti: 'Aplikasi pemindai QR', harga: '$4–10 per minggu', layar: L(() => import('./tools/pindai-qr')) },
@@ -106,11 +106,14 @@ const urutLanjut = ['kompres-pdf', 'kunci-pdf', 'tanda-tangan', 'cap-pdf', 'komp
 const urutan = (a: Alat) => { const i = urutLanjut.indexOf(a.id); return i < 0 ? 99 : i }
 export const alatPenerima = (j: Jenis, kecuali?: string) => ALAT.filter(a => a.terima?.includes(j) && a.id !== kecuali && a.id !== 'pindai-qr' && a.id !== 'pindai').sort((a, b) => urutan(a) - urutan(b)).slice(0, 7)
 
+/** Untuk berkas yang datang dari menu Bagikan aplikasi lain: alat yang bisa menerima semuanya. */
+export const alatUntuk = (js: Jenis[]) => ALAT.filter(a => js.every(j => a.terima?.includes(j))).sort((a, b) => urutan(a) - urutan(b))
+
 /* ---------- Pencarian ----------
    Orang mengetik masalahnya, bukan nama alat: "ngecilin foto", "foto 3x4", "bayar bareng". */
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/×/g, 'x').replace(/[^a-z0-9]+/g, ' ').trim()
 const ABAI = new Set('ke jadi dari di yang untuk dan atau cara mau aplikasi app alat tool bikin buat biar supaya agar dengan pakai saya aku ingin gratis online dong tolong menjadi sebuah punya'.split(' '))
-const SAMA: Record<string, string> = { hutang: 'utang', kwitansi: 'kuitansi', gambar: 'foto', photo: 'foto', picture: 'foto', image: 'foto', password: 'sandi', pasword: 'sandi', background: 'latar', bg: 'latar', kompresi: 'kompres', compress: 'kompres', compres: 'kompres', kompress: 'kompres', kecil: 'kompres', kecilkan: 'kompres', ringankan: 'kompres', perkecil: 'kompres', gabungin: 'gabung', satukan: 'gabung', gede: 'besar', bareng: 'patungan', tulisan: 'teks', text: 'teks', scan: 'pindai', scanner: 'pindai', scaner: 'pindai', musik: 'lagu', film: 'video', duit: 'uang', sensor: 'sensor', haid: 'haid', mens: 'haid', menstruasi: 'haid', sign: 'ttd' }
+const SAMA: Record<string, string> = { hutang: 'utang', kwitansi: 'kuitansi', gambar: 'foto', photo: 'foto', picture: 'foto', image: 'foto', password: 'sandi', pasword: 'sandi', background: 'latar', bg: 'latar', kompresi: 'kompres', compress: 'kompres', compres: 'kompres', kompress: 'kompres', kecil: 'kompres', kecilkan: 'kompres', ringankan: 'kompres', perkecil: 'kompres', gabungin: 'gabung', satukan: 'gabung', gede: 'besar', bareng: 'patungan', tulisan: 'teks', text: 'teks', scan: 'pindai', scanner: 'pindai', scaner: 'pindai', musik: 'lagu', film: 'video', duit: 'uang', sensor: 'sensor', haid: 'haid', mens: 'haid', menstruasi: 'haid', sign: 'ttd', ngorok: 'dengkur', sholat: 'salat', shalat: 'salat', solat: 'salat', absensi: 'absen', warung: 'toko', jogging: 'lari', olahraga: 'lari', gowes: 'sepeda', levelling: 'waterpas', rekaman: 'rekam', perekam: 'rekam', struk: 'struk', inventaris: 'stok', gudang: 'stok', checklist: 'ceklis', cek: 'ceklis', meteran: 'ukur', luas: 'lahan', tanah: 'lahan', kecepatan: 'spidometer', noise: 'bising', berisik: 'bising' }
 /** Bentuk dasar yang mungkin dari sebuah kata berimbuhan, termasuk ragam lisan: ngecilin, dipotong, menggabungkan. */
 export function dasar(k: string): string[] {
   const o = new Set([k]), tambah = (x: string) => { if (x.length > 2) o.add(x) }
@@ -134,5 +137,11 @@ const TIDAK_ADA: [RegExp, string][] = [
   [/\b(word|docx?)\b/, 'Laci belum bisa mengubah PDF ke Word. Untuk mengambil tulisannya, pakai Foto ke teks.'],
   [/\b(excel|xlsx?)\b/, 'Laci belum bisa membuka atau membuat berkas Excel. Beberapa alat Uang bisa mengekspor CSV yang bisa dibuka di Excel.'],
   [/\b(terjemah\w*|translate|vpn|download\w*|unduh\w*)\b/, 'Itu butuh server, sedangkan Laci bekerja sepenuhnya di HP ini.'],
+  [/\b(tensi|tekanan darah|spo2|oksigen|saturasi|gula darah|kolesterol|suhu badan|termometer)\b/, 'Kamera HP tidak bisa mengukur itu dengan benar. Aplikasi yang mengaku bisa hanya menebak. Pakai alat kesehatan.'],
+  [/\b(emas|logam|metal|hantu|nyamuk)\b/, 'HP tidak punya sensor yang cukup untuk itu, jadi Laci tidak berpura-pura bisa.'],
+  [/\b(tahap tidur|sleep apnea|apnea|deep sleep)\b/, 'Tahap tidur dan henti napas tidak bisa diketahui dari suara saja. Rekam dengkur hanya mencatat bunyinya.'],
+  [/\b(lacak|pelacak\w*|tracking|live location)\b/, 'Melihat posisi orang lain butuh server. Laci hanya mencatat perjalananmu sendiri di HP ini.'],
+  [/\b(transkrip\w*|transcribe|notulen)\b/, 'Laci belum bisa mengubah suara jadi tulisan. Rekam suara bisa menandai bagian penting supaya mudah didengar ulang.'],
+  [/\b(dash ?cam)\b/, 'Merekam video berjam-jam membuat HP cepat panas dan bisa rusak, jadi Laci tidak menyediakannya.'],
 ]
 export const tidakAda = (q: string) => TIDAK_ADA.find(([r]) => r.test(norm(q)))?.[1]

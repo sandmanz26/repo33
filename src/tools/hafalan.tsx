@@ -6,6 +6,7 @@ import { uid, useStored } from '../lib/store'
 import { csv, parseTabel, ymd } from '../lib/format'
 import { simpan } from '../lib/files'
 import { kabar, tanya } from '../ui/dialog'
+import { bisaIngatkan, ics, ingatkanRutin } from '../lib/notif'
 
 export interface Kartu { id: string; d: string; b: string; k: Card }
 export interface Dek { id: string; nama: string; kartu: Kartu[]; baruPerHari: number; baruHari?: { tgl: string; n: number } }
@@ -26,10 +27,12 @@ function Ulang({ dek, on, tutup }: { dek: Dek; on: (d: Dek) => void; tutup: () =
 }
 
 export default function Hafalan() {
-  const [ds, setDs] = useStored<Dek[]>('hafalan', []), [id, setId] = useState<string | null>(null), [ulang, setUlang] = useState(false), [nama, setNama] = useState(''), [f, setF] = useState<{ id?: string; d: string; b: string } | null>(null), [imp, setImp] = useState<string | null>(null), [cari, setCari] = useState('')
+  const [ds, setDs] = useStored<Dek[]>('hafalan', []), [id, setId] = useState<string | null>(null), [ulang, setUlang] = useState(false), [nama, setNama] = useState(''), [f, setF] = useState<{ id?: string; d: string; b: string } | null>(null), [imp, setImp] = useState<string | null>(null), [cari, setCari] = useState(''), [pukul, setPukul] = useStored('hafalan-jam', '')
+  const ingat = async (j: string) => { setPukul(j); if (bisaIngatkan && !(await ingatkanRutin('hafalan', 'Waktunya mengulang kartu', 'Beberapa menit saja sudah cukup.', [0, 1, 2, 3, 4, 5, 6], j))) kabar('Izin notifikasi belum diberikan, jadi pengingatnya belum aktif.', true) }
   const dek = ds.find(d => d.id === id), ubah = (d: Dek) => setDs(o => o.map(x => (x.id === d.id ? d : x)))
   if (!dek) return <><div className="kotak"><h2>Dek baru</h2><form style={{ display: 'flex', gap: 8 }} onSubmit={e => { e.preventDefault(); if (!nama.trim()) return; const d: Dek = { id: uid(), nama: nama.trim(), kartu: [], baruPerHari: 20 }; setDs(o => [...o, d]); setId(d.id); setNama('') }}><Teks value={nama} on={setNama} placeholder="Kosakata Jepang N5" aria-label="Nama dek" /><Btn type="submit" jenis="utama">Buat</Btn></form></div>
-    <div className="kotak">{ds.length ? <ul className="daftar">{ds.map(d => { const n = antrean(d).length; return <li key={d.id}><button type="button" className="utama-b" onClick={() => setId(d.id)}><b>{d.nama}</b><small>{d.kartu.length} kartu{n ? `, ${n} perlu diulang` : ', sudah beres hari ini'}</small></button>{n > 0 && <Btn kecil jenis="utama" onClick={() => { setId(d.id); setUlang(true) }}>Ulang</Btn>}</li> })}</ul> : <Kosong ikon={Cards} judul="Belum ada dek">Buat dek, isi kartunya, lalu ulang beberapa menit tiap hari. Jadwalnya menyesuaikan ingatanmu.</Kosong>}</div></>
+    <div className="kotak">{ds.length ? <ul className="daftar">{ds.map(d => { const n = antrean(d).length; return <li key={d.id}><button type="button" className="utama-b" onClick={() => setId(d.id)}><b>{d.nama}</b><small>{d.kartu.length} kartu{n ? `, ${n} perlu diulang` : ', sudah beres hari ini'}</small></button>{n > 0 && <Btn kecil jenis="utama" onClick={() => { setId(d.id); setUlang(true) }}>Ulang</Btn>}</li> })}</ul> : <Kosong ikon={Cards} judul="Belum ada dek">Buat dek, isi kartunya, lalu ulang beberapa menit tiap hari. Jadwalnya menyesuaikan ingatanmu.</Kosong>}</div>
+    {ds.length > 0 && <div className="kotak"><Kolom label="Ingatkan tiap hari" hint={bisaIngatkan ? 'Kosongkan untuk mematikan.' : 'Di browser, pengingatnya lewat kalender HP.'}><Teks type="time" value={pukul} on={ingat} /></Kolom>{!bisaIngatkan && pukul && <Btn onClick={async () => kabar(await simpan([{ name: 'hafalan.ics', blob: ics([{ uid: 'hafalan', judul: 'Ulang kartu hafalan', tgl: ymd(), jam: pukul, ulang: 'FREQ=DAILY' }]) }]))}>Pasang di kalender</Btn>}</div>}</>
   if (ulang) return <Ulang dek={dek} on={ubah} tutup={() => setUlang(false)} />
   const n = antrean(dek).length, tambah = (rows: [string, string][]) => ubah({ ...dek, kartu: [...dek.kartu, ...rows.map(([d, b]) => ({ id: uid(), d, b, k: createEmptyCard() }))] }), baris = imp ? parseTabel(imp).filter(r => r[0] && r[1]) : []
   const l = dek.kartu.filter(k => !cari || (k.d + k.b).toLowerCase().includes(cari.toLowerCase()))

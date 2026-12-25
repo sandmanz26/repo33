@@ -5,10 +5,13 @@ export const fromB64 = (s: string) => Uint8Array.from(atob(s), c => c.charCodeAt
 export interface Sandi { v: 1; iter: number; salt: string; iv: string; ct: string }
 export const ITER = 600_000
 
-export async function turunkan(sandi: string, salt: Uint8Array, iter = ITER) {
+export async function turunkan(sandi: string, salt: Uint8Array, iter = ITER, bisaDiambil = false) {
   const base = await crypto.subtle.importKey('raw', enc.encode(sandi.normalize('NFKC')), 'PBKDF2', false, ['deriveKey'])
-  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt as BufferSource, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt as BufferSource, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, bisaDiambil, ['encrypt', 'decrypt'])
 }
+/** Kunci mentah hanya diambil untuk dititipkan ke chip pengaman HP (sidik jari). */
+export const kunciMentah = async (k: CryptoKey) => toB64(new Uint8Array(await crypto.subtle.exportKey('raw', k)))
+export const dariMentah = (b: string) => crypto.subtle.importKey('raw', fromB64(b) as BufferSource, 'AES-GCM', false, ['encrypt', 'decrypt'])
 export async function kunci(data: unknown, key: CryptoKey, salt: Uint8Array, iter = ITER): Promise<Sandi> {
   const iv = crypto.getRandomValues(new Uint8Array(12))
   const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(data)))
