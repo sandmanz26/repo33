@@ -54,32 +54,28 @@ export function pasDimensi(src: HTMLCanvasElement, w: number, h: number, potong:
 }
 export type Format = 'image/jpeg' | 'image/webp' | 'image/png'
 export const EXT: Record<string, string> = { 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/png': 'png' }
-export async function keBlob(c: HTMLCanvasElement, type: Format = 'image/jpeg', q = .9): Promise<Blob> {
-  let s = c
-  if (type === 'image/jpeg') { s = kanvas(c.width, c.height); const x = ctx2d(s); x.fillStyle = '#fff'; x.fillRect(0, 0, s.width, s.height); x.drawImage(c, 0, 0) }
-  const b = await new Promise<Blob | null>(r => s.toBlob(r, type, q))
-  if (!b) throw new Error('Gambar terlalu besar untuk memori perangkat ini.')
-  return b
-}
+const enkode = async (c: HTMLCanvasElement, type: Format, q: number) => { const b = await new Promise<Blob | null>(r => c.toBlob(r, type, q)); if (!b) throw new Error('Gambar terlalu besar untuk memori perangkat ini.'); return b }
+/** Siap ditulis berkali-kali: JPEG diberi dasar putih, dan pikselnya disimpan di memori biasa supaya tidak dibaca ulang dari kartu grafis tiap kali. */
+const siapTulis = (c: HTMLCanvasElement, type: Format) => { const s = kanvas(c.width, c.height), x = s.getContext('2d', { willReadFrequently: true }); if (!x) throw new Error('Gambar terlalu besar untuk memori perangkat ini.'); if (type === 'image/jpeg') { x.fillStyle = '#fff'; x.fillRect(0, 0, s.width, s.height) } x.drawImage(c, 0, 0); return s }
+export const keBlob = async (c: HTMLCanvasElement, type: Format = 'image/jpeg', q = .9): Promise<Blob> => enkode(type === 'image/jpeg' ? siapTulis(c, type) : c, type, q)
 
 /** Cari kualitas tertinggi yang muat di target; kalau kualitas minimum pun belum muat, baru dimensinya dikecilkan. */
 export async function keTarget(c: HTMLCanvasElement, type: Format, max: number, kunciDimensi = false): Promise<{ blob: Blob; w: number; h: number; q: number; pas: boolean }> {
   let cur = c
   for (let i = 0; i < 14; i++) {
-    if (type === 'image/png') { const b = await keBlob(cur, type); if (b.size <= max) return { blob: b, w: cur.width, h: cur.height, q: 1, pas: true } }
+    const s = siapTulis(cur, type), hasil = (blob: Blob, q: number, pas = true) => ({ blob, w: cur.width, h: cur.height, q, pas }); let kecil: Blob
+    if (type === 'image/png') { kecil = await enkode(s, type, 1); if (kecil.size <= max) return hasil(kecil, 1) }
     else {
-      const floor = i < 8 ? .5 : .25
-      let lo = floor, hi = .95, best: Blob | null = null, bq = 0
-      const top = await keBlob(cur, type, hi); if (top.size <= max) return { blob: top, w: cur.width, h: cur.height, q: hi, pas: true }
-      const bot = await keBlob(cur, type, lo)
-      if (bot.size <= max) {
-        best = bot; bq = lo
-        for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2, b = await keBlob(cur, type, m); if (b.size <= max) { best = b; bq = m; lo = m } else hi = m }
-        return { blob: best, w: cur.width, h: cur.height, q: bq, pas: true }
+      let lo = i < 8 ? .5 : .25, hi = .95, best = kecil = await enkode(s, type, lo)
+      if (best.size <= max) {
+        const top = await enkode(s, type, hi); if (top.size <= max) return hasil(top, hi)
+        let bq = lo; for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2, b = await enkode(s, type, m); if (b.size <= max) { best = b; bq = lo = m } else hi = m }
+        return hasil(best, bq)
       }
     }
-    if (kunciDimensi || Math.min(cur.width, cur.height) < 60) break
-    cur = ubahUkuran(cur, cur.width * .82, cur.height * .82)
+    if (kunciDimensi || Math.min(cur.width, cur.height) < 60) { const b = await enkode(s, type, .25); return hasil(b, .25, b.size <= max) }
+    // Makin jauh dari target, makin besar langkahnya. Dikecilkan dari aslinya, bukan dari hasil sebelumnya, supaya tetap tajam.
+    const r = Math.min(.92, Math.max(.5, Math.sqrt(max / kecil.size))), w = cur.width * r, h = cur.height * r; cur = ubahUkuran(c, w, h)
   }
   const blob = await keBlob(cur, type, .25)
   return { blob, w: cur.width, h: cur.height, q: .25, pas: blob.size <= max }
