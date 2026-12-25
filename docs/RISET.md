@@ -1,5 +1,7 @@
 # Riset: apa yang orang bayar, dan kenapa sebagian besar tidak perlu server
 
+Ini riset untuk 42 alat pertama. Riset untuk 22 alat khusus HP ada di [RISET-MOBILE.md](RISET-MOBILE.md).
+
 Dikerjakan Desember 2026. Harga berubah cepat dan berbeda per negara, jadi angka di sini adalah potret, bukan patokan.
 
 **Keterangan mutu sumber:** `R` halaman resmi · `P` pihak ketiga (ulasan, agregator harga) · `V` ditulis pesaing atau penjual, jadi berkepentingan.
@@ -56,4 +58,4 @@ Harga GuitarTuna, Calm, dan Flo tidak bisa dipastikan. Alat penggantinya tetap m
 
 ## Yang tidak berhasil ditemukan
 
-Tidak ada data survei tepercaya tentang berapa banyak orang Indonesia yang berlangganan aplikasi utilitas. Keputusan memilih 42 alat bertumpu pada harga, keluhan, dan kebutuhan administrasi di atas, bukan pada ukuran pasar.
+Tidak ada data survei tepercaya tentang berapa banyak orang Indonesia yang berlangganan aplikasi utilitas. Keputusan memilih 42 alat pertama bertumpu pada harga, keluhan, dan kebutuhan administrasi di atas, bukan pada ukuran pasar.
