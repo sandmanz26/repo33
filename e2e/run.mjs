@@ -165,6 +165,8 @@ let gagal = 0; const antre = [...nama]
 await Promise.all(Array.from({ length: Number(process.env.PEKERJA) || 4 }, async () => {
   while (antre.length) {
     const n = antre.shift(), c = await br.newContext({ viewport: { width: 390, height: 800 }, locale: 'id-ID', timezoneId: 'Asia/Jakarta', permissions: ['camera', 'microphone', 'clipboard-read', 'clipboard-write'], acceptDownloads: true }); await c.addInitScript(PALSU); const p = await c.newPage(), galat = [], t0 = Date.now(); p.setDefaultTimeout(12_000)
+    // Tulisan ke IndexedDB selesai kurang dari 20 ms setelah ketukan. Tanpa jeda, uji memuat ulang lebih cepat daripada jari manusia.
+    const muatUlang = p.reload.bind(p); p.reload = async o => { await p.waitForTimeout(300); return muatUlang(o) }
     // Satu-satunya jaringan yang boleh disentuh adalah aplikasi itu sendiri.
     p.on('request', r => { if (!r.url().startsWith(url) && !/^(blob|data):/.test(r.url())) galat.push('Menghubungi luar: ' + r.url()) }); p.on('pageerror', e => galat.push('Error halaman: ' + e.message))
     try { const h = new Hp(p, url); if (!n.startsWith('_')) await h.buka(n); await UJI[n](h); const w = await p.evaluate(() => document.documentElement.scrollWidth); cek(w <= 390, `Layar melebar ${w}px`); cek(!galat.length, galat.join('; ')); console.log(`✓ ${n} ${((Date.now() - t0) / 1000).toFixed(1)}s`) } catch (e) { gagal++; console.log(`✗ ${n}: ${e.message.split('\n').slice(0, 3).join(' ')} ${galat.join('; ')}`) }
