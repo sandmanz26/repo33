@@ -1,6 +1,6 @@
 # Riset: apa yang orang bayar, dan kenapa sebagian besar tidak perlu server
 
-Ini riset untuk 42 alat pertama. Riset untuk 22 alat khusus HP ada di [RISET-MOBILE.md](RISET-MOBILE.md).
+Ini riset untuk 42 alat pertama. Riset untuk 22 alat khusus HP ada di [RISET-MOBILE.md](RISET-MOBILE.md). Tarif di alat Biaya listrik berlaku Oktober sampai Desember 2026, menurut [detik.com](https://www.detik.com/sulsel/berita/d-8780406/tarif-listrik-desember-2026-ini-harga-terbaru-per-kwh-semua-golongan) `P` dan [limapagi.id](https://www.limapagi.id/pemerintah-pertahankan-tarif-listrik-pln-hingga-desember-2026) `P`.
 
 Dikerjakan Desember 2026. Harga berubah cepat dan berbeda per negara, jadi angka di sini adalah potret, bukan patokan.
 

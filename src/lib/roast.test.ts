@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
 vi.hoisted(() => { const g = globalThis as unknown as Record<string, unknown>; g.addEventListener ??= () => {}; g.document ??= { addEventListener: () => {}, baseURI: 'http://x/' } })
 import { catatRutin, jatahHarian, jatuhTempo, saldoDompet, type Trx } from './uang'
-import { alatUntuk, saring, tidakAda } from '../catalog'
+import { ALAT, alatTampil, alatUntuk, saring, tidakAda } from '../catalog'
 import { romawi } from '../tools/cap-pdf'
 import { dataSurat, POLA } from '../tools/surat'
 import { barangDariTabel, pecahanCsv, ringkas, utang } from './toko'
 import { tanggalMerah } from './libur'
 import { OPSI_AWAL, pengingatBerikut } from './salat'
 import { bacaAngka, bacaRupiah } from '../ui/kit'
-import { sisipkan } from './store'
+import { setVal, sisipkan } from './store'
 import { csv, parseTabel } from './format'
 import { ulangan } from '../tools/langganan'
 import { hitungInv } from '../tools/invoice'
@@ -50,8 +50,9 @@ describe('dokumen', () => {
 })
 
 describe('temuan peninjau produk', () => {
-  it('yang diketik orang menemukan alat yang tepat lebih dulu', () => { for (const [q, id] of [['bon', 'kasir'], ['piutang', 'kasir'], ['geotag', 'bukti'], ['joging', 'lari'], ['senter', 'kaca-pembesar'], ['foto ada jam nya', 'bukti'], ['foto berstempel', 'bukti'], ['suara bising', 'bising'], ['absen', 'jam-kerja'], ['catat utang pelanggan', 'kasir'], ['hitung uang kembalian', 'kasir'], ['uang bensin', 'perjalanan']]) expect([q, saring(q)[0]?.id]).toEqual([q, id]) })
-  it('berkas kiriman ditawari alat yang memang untuknya', () => { expect(alatUntuk(['lain'], ['Cek genset.laci-ceklis'])[0].id).toBe('ceklis'); expect(alatUntuk(['lain'], ['stok.csv'])[0].id).toBe('stok'); expect(alatUntuk(['gambar'], ['a.jpg']).slice(0, 4).map(a => a.id)).toContain('reimburse') })
+  it('yang diketik orang menemukan alat yang tepat lebih dulu', () => { for (const [q, id] of [['geotag', 'bukti'], ['joging', 'lari'], ['senter', 'senter'], ['foto ada jam nya', 'bukti'], ['foto berstempel', 'bukti'], ['suara bising', 'bising'], ['piutang', 'utang'], ['hitung uang kembalian', 'uang-tunai'], ['uang bensin', 'ongkos-bensin'], ['diskon 50 20', 'diskon'], ['bmi', 'berat-ideal'], ['stopwatch', 'stopwatch'], ['tasbih', 'penghitung'], ['roda nama', 'undian'], ['usia', 'umur'], ['cm ke inci', 'satuan'], ['kaki ke meter', 'satuan'], ['kolase', 'kolase'], ['screenshot video', 'foto-video'], ['password acak', 'sandi-acak'], ['zakat fitrah', 'zakat'], ['chat tanpa simpan nomor', 'wa'], ['jumlah kata', 'rapikan-teks'], ['lupa parkir', 'parkir'], ['minum obat', 'obat'], ['cek hp second', 'cek-hp'], ['token listrik', 'listrik'], ['pasaran jawa', 'weton'], ['running text', 'papan-teks'], ['kode warna', 'ambil-warna'], ['hitung keramik', 'cat-keramik'], ['ipk', 'ipk'], ['kompas', 'kompas']]) expect([q, saring(q)[0]?.id]).toEqual([q, id]); for (const [q, id] of [['bon', 'kasir'], ['absen', 'jam-kerja'], ['catat utang pelanggan', 'kasir']]) expect([q, saring(q, ALAT)[0]?.id]).toEqual([q, id]) })
+  it('alat kerja disimpan sampai diminta atau sudah pernah dipakai', () => { const ada = () => alatTampil().some(a => a.id === 'kasir'); expect(ada()).toBe(false); expect(saring('kasir').some(a => a.kat === 'kerja')).toBe(false); setVal('toko-jual', [{}]); expect(ada()).toBe(true); setVal('alat-kerja', false); expect(ada()).toBe(false); setVal('toko-jual', []); setVal('alat-kerja', true); expect(ada()).toBe(true); setVal('alat-kerja', null) })
+  it('berkas kiriman ditawari alat yang memang untuknya', () => { setVal('alat-kerja', true); expect(alatUntuk(['lain'], ['Cek genset.laci-ceklis'])[0].id).toBe('ceklis'); expect(alatUntuk(['lain'], ['stok.csv'])[0].id).toBe('stok'); expect(alatUntuk(['gambar'], ['a.jpg']).slice(0, 4).map(a => a.id)).toContain('reimburse'); setVal('alat-kerja', null) })
   it('barang tanpa modal tidak dianggap untung semuanya, diskon dibagi rata', () => { const j = (isi: [string, number, number][], diskon = 0) => ({ id: 'x', no: 1, t: 0, isi: isi.map(([nama, harga, modal]) => ({ nama, n: 1, harga, modal, satuan: '' })), diskon, total: isi.reduce((a, x) => a + x[1], 0) - diskon, bayar: 0, cara: 'tunai' as const, pelanggan: '' }); expect(ringkas([j([['A', 10000, 7000], ['B', 10000, 0]])])).toMatchObject({ omzet: 20000, laba: 3000, tanpaModal: 1 }); expect(ringkas([j([['A', 10000, 7000], ['B', 10000, 0]], 2000)]).laba).toBe(2000); expect(ringkas([j([['B', 10000, 0]])]).adaModal).toBe(false) })
   it('nama yang ditulis berbeda tetap satu orang', () => { const j = (pelanggan: string, total: number) => ({ id: pelanggan, no: 1, t: 5, isi: [], diskon: 0, total, bayar: 0, cara: 'kasbon' as const, pelanggan }); expect(utang([j('Pak Joko', 5000), j('pak  joko ', 3000)], [{ id: 'b', pelanggan: 'PAK JOKO', n: 2000, t: 9 }])).toEqual([{ nama: 'Pak Joko', n: 6000, sejak: 5 }]) })
   it('tanggal merah', () => { expect(tanggalMerah('2026-12-25')).toBe('Natal'); expect(tanggalMerah('2027-05-17')).toBe('Iduladha'); expect(tanggalMerah('2026-12-24')).toBeUndefined(); expect(tanggalMerah('2031-08-17')).toBe('Hari Kemerdekaan') })

@@ -24,7 +24,7 @@ class Pagar extends Component<{ children: ReactNode }, { e: Error | null }> {
 
 /* Alat yang memegang berkas setengah jadi tetap hidup setelah ditinggal, supaya satu sentuhan "kembali"
    tidak menghapus dua puluh halaman pindaian. Dibatasi dua karena isinya gambar besar di memori. */
-const TAHAN = new Set(['pindai', 'gabung', 'atur', 'kompres-pdf', 'tanda-tangan', 'pdf-gambar', 'kunci-pdf', 'cap-pdf', 'teks', 'kompres-foto', 'pas-foto', 'hapus-latar', 'sensor', 'cap-ktp', 'feed', 'kompres-video', 'potong-audio'])
+const TAHAN = new Set(['pindai', 'gabung', 'atur', 'kompres-pdf', 'tanda-tangan', 'pdf-gambar', 'kunci-pdf', 'cap-pdf', 'teks', 'kompres-foto', 'pas-foto', 'hapus-latar', 'sensor', 'cap-ktp', 'feed', 'kolase', 'tulis-foto', 'foto-utuh', 'foto-video', 'kompres-video', 'potong-audio'])
 interface Buka { id: string; n: number; balik: boolean }
 let nomor = 0
 function Alatan({ id }: { id: string | null }) {

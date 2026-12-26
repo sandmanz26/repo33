@@ -148,6 +148,6 @@ export default ({ cek, sama, teksPdf }) => ({
     await h.ada('Berkas diterima'); await h.klik(/^Stok barang/); await h.ada('Gula'); await h.ada(/^7 pcs/)
   },
   async '_hari-ini-tidak-kosong'(h) {
-    const p = h.p; await tanam(p, { 'toko-barang': [{ id: 'a', nama: 'Cukur', kode: '', jual: 20000, modal: 0, stok: 0, min: 0, satuan: 'pcs', kat: '', lokasi: '', tanpaStok: true }] }, h.url); await p.goto(h.url + '#/hari'); await h.ada('Halaman ini terisi sendiri'); await h.klik('Kasir'); await h.klik(/^Tambah Cukur/); await h.klik('Bayar'); await p.locator('dialog[open]').getByRole('button', { name: 'Selesai', exact: true }).click(); await h.klik('Transaksi berikutnya'); await h.opsi('Laporan'); await h.ada(/1 barang belum ada harga modalnya/); await p.goto(h.url + '#/hari'); await h.ada('Penjualan hari ini')
+    const p = h.p; await tanam(p, { 'toko-barang': [{ id: 'a', nama: 'Cukur', kode: '', jual: 20000, modal: 0, stok: 0, min: 0, satuan: 'pcs', kat: '', lokasi: '', tanpaStok: true }] }, h.url); await p.goto(h.url + '#/hari'); await h.ada('Halaman ini terisi sendiri'); await p.goto(h.url + '#/alat/kasir'); await h.klik(/^Tambah Cukur/); await h.klik('Bayar'); await p.locator('dialog[open]').getByRole('button', { name: 'Selesai', exact: true }).click(); await h.klik('Transaksi berikutnya'); await h.opsi('Laporan'); await h.ada(/1 barang belum ada harga modalnya/); await p.goto(h.url + '#/hari'); await h.ada('Penjualan hari ini')
   },
 })

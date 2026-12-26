@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play, SkipForward, Stop } from '@phosphor-icons/react'
-import { Jam, Angka2, Btn, Kolom, Langkah, Teks } from '../ui/kit'
+import { Jam, Angka2, Btn, Kolom, Langkah, Lipat, Teks } from '../ui/kit'
 import { getVal, setVal, useStored } from '../lib/store'
 import { durasi, geser, dari, num, ymd } from '../lib/format'
 import { audioCtx, lonceng } from '../lib/audio'
@@ -26,9 +26,9 @@ export default function Fokus() {
       <Teks value={a.label} on={label => setA({ ...a, label })} placeholder="Mengerjakan apa?" aria-label="Mengerjakan apa" list="label-fokus" /><datalist id="label-fokus">{[...new Set(log.map(s => s.label).filter(Boolean))].slice(-8).map(x => <option key={x} value={x} />)}</datalist>
       <div className="aksi">{!j ? <Btn jenis="utama" ikon={Play} onClick={() => mulai('fokus', 1)}>Mulai fokus</Btn> : <>{j.sisa === null ? <Btn ikon={Pause} onClick={() => { setJ({ ...j, sisa: Math.max(0, j.akhir - Date.now()) }); batalIngatkan('fokus') }}>Jeda</Btn> : <Btn jenis="utama" ikon={Play} onClick={() => { audioCtx(); selesai.current = false; const akhir = Date.now() + j.sisa!; setJ({ ...j, akhir, sisa: null }); layarMenyala(true); ingatkan('fokus', 'Waktu habis', NAMA[j.fase] + ' selesai.', new Date(akhir)) }}>Lanjut</Btn>}
         {j.fase !== 'fokus' && <Btn ikon={SkipForward} onClick={() => mulai('fokus', j.ke + 1)}>Lewati istirahat</Btn>}<Btn ikon={Stop} onClick={() => { if (j.fase === 'fokus') catat((total - sisa) / 60); berhenti() }}>Selesai</Btn></>}</div></div>
-    <div className="kotak"><Angka2 data={[['Hari ini', `${num(per(hari))} menit`], ['Tujuh hari', `${num(pekan.reduce((x, p) => x + p.m, 0) / 60, 1)} jam`]]} />
+    {log.length > 0 && <div className="kotak"><Angka2 data={[['Hari ini', `${num(per(hari))} menit`], ['Tujuh hari', `${num(pekan.reduce((x, p) => x + p.m, 0) / 60, 1)} jam`]]} />
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 8, alignItems: 'end', height: 130 }} role="img" aria-label={pekan.map(p => `${dari(p.d).toLocaleDateString('id-ID', { weekday: 'long' })} ${p.m} menit`).join(', ')}>{pekan.map(p => <div key={p.d} style={{ textAlign: 'center', fontSize: 13 }}><span className="redup" style={{ fontSize: 13 }}>{p.m || ''}</span><div style={{ height: Math.max(3, (p.m / mx) * 80), background: p.m ? 'var(--c)' : 'var(--garis)', borderRadius: '5px 5px 0 0' }} />{dari(p.d).toLocaleDateString('id-ID', { weekday: 'short' })}</div>)}</div>
-      {lab.length > 0 && <div className="rinci">{lab.slice(0, 5).map(([l, m]) => <div key={l}><span>{l}</span><span>{m} menit</span></div>)}</div>}</div>
-    {!j && <div className="kotak"><h2>Durasi</h2>{(['fokus', 'jeda', 'panjang'] as const).map(x => <Kolom baris key={x} label={NAMA[x]}><Langkah label={NAMA[x]} value={a[x]} on={v => setA({ ...a, [x]: v })} min={x === 'fokus' ? 5 : 1} max={120} step={x === 'fokus' ? 5 : 1} akhiran=" mnt" /></Kolom>)}</div>}
+      {lab.length > 0 && <div className="rinci">{lab.slice(0, 5).map(([l, m]) => <div key={l}><span>{l}</span><span>{m} menit</span></div>)}</div>}</div>}
+    {!j && <Lipat judul="Ganti durasi">{(['fokus', 'jeda', 'panjang'] as const).map(x => <Kolom baris key={x} label={NAMA[x]}><Langkah label={NAMA[x]} value={a[x]} on={v => setA({ ...a, [x]: v })} min={x === 'fokus' ? 5 : 1} max={120} step={x === 'fokus' ? 5 : 1} akhiran=" mnt" /></Kolom>)}</Lipat>}
   </>
 }

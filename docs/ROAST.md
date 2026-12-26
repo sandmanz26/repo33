@@ -92,6 +92,20 @@ Seorang peninjau membaca kode alat-alat baru. Ditemukan 20 cacat. Yang terberat:
 
 APK dipasang di emulator Android 14 setiap ada push. Rekaman suara dan rute tetap berjalan dengan layar mati, dan rute selamat walau prosesnya dimatikan paksa.
 
+## Ronde 7: "terlalu rumit"
+
+Pemilik produk menolak arah kasir dan alat berat lainnya. Yang diharapkan alat sederhana.
+
+| Temuan | Perbaikan |
+|---|---|
+| Layar depan penuh alat kerja yang jarang dibutuhkan | Tujuh alat disembunyikan, muncul lagi lewat satu saklar atau kalau sudah ada datanya |
+| Kebutuhan harian yang paling sering malah tidak ada: senter, timer, diskon, belanja | 37 alat kecil ditambahkan, semuanya selesai di satu layar |
+| Gaji bersih harus digulir hampir tiga layar, dan jawabannya di bawah | Jawaban paling atas, rinciannya dilipat |
+| Cicilan, Suara latar, Fokus, Timer latihan, dan Buat QR memajang semua pengaturan | Yang jarang dipakai dilipat |
+| Penanda timer menutupi tombol di bawah layar | Diberi ruang, jadi semuanya bisa digulir ke atas penanda |
+| Hitung uang tunai menampilkan jumlah lembar dua kali dan nominalnya terpotong di layar kecil | Satu isian dengan tombol kurang dan tambah |
+| Stopwatch bisa menampilkan waktu minus kalau jam HP mundur | Tidak pernah di bawah nol |
+
 ## Yang masih lemah
 
 - **Belum diuji di HP nyata.** Yang ada baru Chromium desktop dan emulator Android. Emulator tidak bisa membuktikan kamera, senter, kompas, sidik jari, ketelitian GPS, dan penghemat baterai tiap merek.

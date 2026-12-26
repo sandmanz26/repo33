@@ -44,10 +44,10 @@ export function Uang({ value, on, awalan = 'Rp', ...p }: { value: number; on: (v
   return <span className="uang"><i>{awalan}</i><input className="isian" inputMode="numeric" autoComplete="off" placeholder="0" {...p} value={value ? num(value) : ''} onChange={e => on(bacaRupiah(e.target.value))} /></span>
 }
 /** Angka desimal yang menerima koma maupun titik. */
-export function Desimal({ value, on, akhiran, ribuan, kosong, ...p }: { value: number | undefined; on: (v: number) => void; akhiran?: string; ribuan?: boolean; /** Dipanggil saat isinya dihapus, kalau kosong berbeda artinya dengan nol. */ kosong?: () => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>) {
-  const teks = value === undefined ? '' : String(value).replace('.', ','), [t, setT] = useState(teks)
-  useEffect(() => { if (value === undefined ? t : !t && kosong || bacaAngka(t, ribuan) !== value) setT(teks) }, [value]) // eslint-disable-line
-  return <span className="uang akhir"><input className="isian" inputMode="decimal" autoComplete="off" {...p} value={t} onChange={e => { const v = e.target.value.replace(/[^\d.,]/g, ''); setT(v); if (!v && kosong) kosong(); else on(bacaAngka(v, ribuan)) }} />{akhiran && <i>{akhiran}</i>}</span>
+export function Desimal({ value, on, akhiran, ribuan, kosong, minus, ...p }: { value: number | undefined; on: (v: number) => void; akhiran?: string; ribuan?: boolean; /** Boleh di bawah nol. */ minus?: boolean; /** Dipanggil saat isinya dihapus, kalau kosong berbeda artinya dengan nol. */ kosong?: () => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>) {
+  const teks = value === undefined ? '' : String(value).replace('.', ','), [t, setT] = useState(teks), baca = (s: string) => (minus && s[0] === '-' ? -1 : 1) * bacaAngka(s.replace('-', ''), ribuan)
+  useEffect(() => { if (value === undefined ? t : !t && kosong || baca(t) !== value) setT(teks) }, [value]) // eslint-disable-line
+  return <span className="uang akhir"><input className="isian" inputMode={minus ? 'text' : 'decimal'} autoComplete="off" {...p} value={t} onChange={e => { const s = e.target.value, v = (minus && /^\s*[-−]/.test(s) ? '-' : '') + s.replace(/[^\d.,]/g, ''); setT(v); if (!v && kosong) kosong(); else on(baca(v)) }} />{akhiran && <i>{akhiran}</i>}</span>
 }
 export function Langkah({ value, on, min = 0, max = 999, step = 1, akhiran = '', label }: { value: number; on: (v: number) => void; min?: number; max?: number; step?: number; akhiran?: string; label: string }) {
   const jepit = (v: number) => on(Math.min(max, Math.max(min, v)))
@@ -147,4 +147,6 @@ export function Kanvas({ c, className = '', ...p }: { c: HTMLCanvasElement } & R
 /** Waktu berjalan: tiap digit selebar tetap supaya tidak bergoyang. */
 export const Jam = ({ t }: { t: string }) => <span className="jam" role="timer" aria-label={t}>{[...t].map((c, i) => (/\d/.test(c) ? <i key={i}>{c}</i> : c))}</span>
 /** Angka panjang mendapat baris penuh supaya tidak terpotong di tengah. */
+/** Rincian yang jarang dibuka. Tertutup dulu supaya layar pertama hanya berisi yang dibutuhkan. */
+export const Lipat = ({ judul, children }: { judul: string; children: ReactNode }) => <details className="kotak lipat"><summary><h2>{judul}</h2></summary>{children}</details>
 export const Angka2 = ({ data }: { data: (readonly [string, ReactNode, string?])[] }) => <dl className="angka">{data.map(([k, v, c]) => <div key={k} className={[c, typeof v === 'string' && v.length > 13 ? 'lebar' : ''].join(' ')} style={c === 'besar' && typeof v === 'string' && v.length > 15 ? { '--uk': `${Math.floor(560 / v.length)}px` } as React.CSSProperties : undefined}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>

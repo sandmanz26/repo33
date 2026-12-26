@@ -8,7 +8,7 @@ type Jenis = 'lokasi' | 'rekam' | 'putar'
 interface PluginHp {
   info(): Promise<{ cahaya: boolean; tekanan: boolean; magnet: boolean; sidikJari: boolean }>
   sensorMulai(o: { jenis: 'cahaya' | 'tekanan' | 'magnet' }): Promise<void>; sensorHenti(): Promise<void>
-  kecerahan(o: { nilai: number }): Promise<void>
+  kecerahan(o: { nilai: number }): Promise<void>; senter(o: { on: boolean }): Promise<void>
   layananMulai(o: { jenis: Jenis; judul: string; lanjut?: boolean }): Promise<void>; layananHenti(o: { jenis?: Jenis }): Promise<void>
   layananStatus(): Promise<{ jenis: Jenis | null; mulai: number; galat: string | null }>; layananBaris(o: { jenis?: Jenis; dari: number }): Promise<{ baris: string[] }>; layananBuang(o: { jenis: Jenis }): Promise<void>
   rekamanBerkas(): Promise<{ ada: boolean; path: string }>

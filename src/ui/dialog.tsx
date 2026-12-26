@@ -40,3 +40,4 @@ export function DialogHost() {
     <div ref={host} popover="manual" className="toast-host" role="status" aria-live="polite">{t && <div key={t.n} className={'toast' + (t.salah ? ' salah' : '')}>{t.t}{t.urung && <button type="button" onClick={() => { t.urung!(); setT(null) }}>Urungkan</button>}</div>}</div>
   </>
 }
+export const salin = (s: string, apa = 'Teks') => navigator.clipboard.writeText(s).then(() => kabar(`${apa} disalin`), () => kabar('Tidak bisa menyalin.', true))

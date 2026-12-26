@@ -2,21 +2,31 @@
 
 ## Untuk siapa, untuk apa
 
-Orang yang sesekali butuh alat, bukan pelanggan tetapnya: pelamar kerja, pekerja lepas, penjual kecil, mahasiswa, keluarga yang mengurus berkas, dan orang yang bekerja di luar meja: kurir, pengawas proyek, pemilik warung. Mereka memasang satu aplikasi per masalah, lalu bertemu cap air, batas harian, atau masa coba yang lupa dihentikan.
+Orang yang sesekali butuh alat, bukan pelanggan tetapnya: orang yang belanja, memasak, parkir, patungan, mengurus berkas, melamar kerja, atau kuliah. Mereka memasang satu aplikasi per masalah, lalu bertemu cap air, batas harian, atau masa coba yang lupa dihentikan.
 
 **Janji:** hasil jadi tanpa akun, tanpa iklan, tanpa batas jumlah, dan tanpa berkas keluar dari HP.
 
 ## Kenapa "lemari"
 
-Mengumpulkan 64 alat mudah menjadi kotak ikon yang membuat orang berhenti mencari. Tiga jalan masuk dipakai sebagai gantinya:
+Mengumpulkan 94 alat mudah menjadi kotak ikon yang membuat orang berhenti mencari. Tiga jalan masuk dipakai sebagai gantinya:
 
 1. **Cari dengan bahasa masalah.** "200 kb", "cpns", "bagi tagihan", dan "resume" menemukan alat yang benar.
 2. **Delapan laci berwarna.** Warnanya ikut ke kepala setiap alat, jadi orang tahu sedang di mana.
-3. **Lanjutkan ke.** Hasil satu alat diteruskan ke alat lain tanpa simpan lalu buka ulang. Inilah alasan utama 64 alat lebih berguna di satu aplikasi daripada terpisah.
+3. **Lanjutkan ke.** Hasil satu alat diteruskan ke alat lain tanpa simpan lalu buka ulang. Inilah alasan utama alat sebanyak ini lebih berguna di satu aplikasi daripada terpisah.
 
 Berkas juga bisa masuk dari luar: menu **Bagikan** di WhatsApp atau galeri menawarkan alat yang cocok, dan menekan lama ikon Laci membuka alat yang sering dipakai.
 
 Alat yang dipakai harian bertemu di **Hari ini**, supaya aplikasi punya alasan dibuka setiap hari.
+
+## Sederhana dulu
+
+Alat baru hanya masuk kalau lolos tiga pertanyaan:
+
+1. Bisa dipahami tanpa penjelasan?
+2. Selesai di satu layar, tanpa menyiapkan data lebih dulu?
+3. Jawabannya terlihat sebelum menggulir?
+
+Pengaturan yang jarang dipakai dilipat. Alat yang butuh banyak persiapan (kasir, stok, jam kerja, ceklis, kunjungan, struk, catatan km) disembunyikan di laci **Kerja**. Tidak dihapus, karena mungkin sudah ada yang menyimpan data di sana: kalau ada datanya, lacinya tampil sendiri.
 
 ## Aturan yang dipegang
 
@@ -33,7 +43,7 @@ Alat yang dipakai harian bertemu di **Hari ini**, supaya aplikasi punya alasan d
 
 Ukuran yang dipakai: alatnya memanfaatkan sesuatu yang tidak ada di laptop (kamera di tangan, GPS, sensor gerak, mikrofon, dipakai sambil berdiri), orang sudah membayar versi lainnya, dan intinya tetap utuh tanpa server. Rinciannya di [RISET-MOBILE.md](RISET-MOBILE.md).
 
-- **Lapangan** untuk pekerjaan yang biasanya dijual per kursi per bulan. Laporan akhirnya PDF atau CSV yang dikirim sendiri, bukan dasbor.
+- **Kerja** untuk pekerjaan yang biasanya dijual per kursi per bulan. Sekarang disembunyikan sampai dinyalakan. Laporan akhirnya PDF atau CSV yang dikirim sendiri, bukan dasbor.
 - **Ukur** untuk sensor yang sudah ada di HP semua orang.
 
 ## Sengaja tidak dibuat
@@ -53,6 +63,7 @@ Ukuran yang dipakai: alatnya memanfaatkan sesuatu yang tidak ada di laptop (kame
 
 | Risiko | Tindakan |
 |---|---|
+| Tarif listrik berubah tiap tiga bulan | Bulan berlakunya ditulis di layar, dan tarifnya bisa diisi sendiri |
 | App Store menolak pembungkus web (pedoman 4.2) atau aplikasi serupa (4.3) | Rilis Android dan web dulu; iOS lewat "Tambah ke Layar Utama" |
 | Pengguna kehilangan HP tanpa cadangan | Peringatan di Data & info, pengingat cadangan, dan format yang bisa dipulihkan di perangkat lain |
 | Tarif pajak dan BPJS berubah | Sumber dan tanggal dicantumkan, batas JP bisa diganti, tabel dikunci dengan uji otomatis |

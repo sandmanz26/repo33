@@ -11,6 +11,8 @@ import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
@@ -108,6 +110,20 @@ public class PluginHp extends Plugin implements SensorEventListener {
     public void kecerahan(PluginCall c) {
         float n = c.getFloat("nilai", -1f);
         getActivity().runOnUiThread(() -> { WindowManager.LayoutParams p = getActivity().getWindow().getAttributes(); p.screenBrightness = n < 0 ? -1f : Math.max(.01f, Math.min(1f, n)); getActivity().getWindow().setAttributes(p); c.resolve(); });
+    }
+
+    /* ---- Senter ---- */
+    @PluginMethod
+    public void senter(PluginCall c) {
+        CameraManager cm = (CameraManager) getContext().getSystemService(Context.CAMERA_SERVICE);
+        try {
+            for (String id : cm.getCameraIdList()) {
+                CameraCharacteristics k = cm.getCameraCharacteristics(id);
+                Integer arah = k.get(CameraCharacteristics.LENS_FACING);
+                if (Boolean.TRUE.equals(k.get(CameraCharacteristics.FLASH_INFO_AVAILABLE)) && arah != null && arah == CameraCharacteristics.LENS_FACING_BACK) { cm.setTorchMode(id, Boolean.TRUE.equals(c.getBoolean("on", false))); c.resolve(); return; }
+            }
+            c.reject("HP ini tidak punya lampu kamera.");
+        } catch (Exception e) { c.reject("Lampu sedang dipakai aplikasi lain."); }
     }
 
     /* ---- Layanan layar mati ---- */

@@ -1,0 +1,24 @@
+import { useEffect, useState } from 'react'
+import { Flag, Pause, Play, X } from '@phosphor-icons/react'
+import { Btn, IkonBtn, Jam, Kolom, Langkah, Pilih, Teks } from '../ui/kit'
+import { useStored } from '../lib/store'
+import { audioCtx } from '../lib/audio'
+import { batalIngatkan, bisaIngatkan, ingatkan } from '../lib/notif'
+import { durasi, numT } from '../lib/format'
+import { uid } from '../lib/store'
+import { sisaTimer, type Timer } from '../lib/timer'
+
+const sw = (ms: number) => { const d = Math.floor(ms / 1000), h = Math.floor(d / 3600), m = Math.floor(d / 60) % 60; return `${h ? `${h}:${String(m).padStart(2, '0')}` : m}:${String(d % 60).padStart(2, '0')},${Math.floor((ms % 1000) / 100)}` }
+export default function Stopwatch() {
+  const [m, setM] = useStored<'timer' | 'stop'>('waktu', 'timer'), [t, setT] = useStored<Timer[]>('timer', []), [s, setS] = useStored<{ mulai: number | null; kumpul: number; putar: number[] }>('stopwatch', { mulai: null, kumpul: 0, putar: [] }), [mnt, setMnt] = useStored('timer-menit', 5), [nama, setNama] = useState(''), [, tik] = useState(0), hidup = m === 'stop' ? !!s.mulai : t.some(x => x.akhir)
+  useEffect(() => { if (!hidup) return; const id = setInterval(() => tik(x => x + 1), 100); return () => clearInterval(id) }, [hidup])
+  const ms = s.kumpul + (s.mulai ? Math.max(0, Date.now() - s.mulai) : 0), pasang = (x: Timer) => ingatkan('timer' + x.id, x.nama || 'Timer selesai', 'Waktunya habis.', new Date(x.akhir!))
+  const mulai = (menit: number, n = nama.trim()) => { audioCtx(); const x: Timer = { id: uid(), nama: n, lama: menit * 6e4, sisa: menit * 6e4, akhir: Date.now() + menit * 6e4 }; setT(o => [...o, x]); setNama(''); pasang(x) }
+  return <><Pilih berjudul label="Jenis" value={m} on={setM} opsi={[['timer', 'Timer'], ['stop', 'Stopwatch']]} />
+    {m === 'stop' ? <><div className="kotak"><div className="nilai-besar" style={{ fontSize: 'min(76px, 19vw)' }} data-testid="stopwatch"><Jam t={sw(ms)} /></div><div className="aksi">{s.mulai ? <Btn ikon={Flag} onClick={() => setS(o => ({ ...o, putar: [...o.putar, ms] }))}>Putaran</Btn> : <Btn disabled={!ms} onClick={() => setS({ mulai: null, kumpul: 0, putar: [] })}>Nol</Btn>}<Btn jenis="utama" ikon={s.mulai ? Pause : Play} onClick={() => setS(o => (o.mulai ? { ...o, mulai: null, kumpul: o.kumpul + Date.now() - o.mulai } : { ...o, mulai: Date.now() }))}>{s.mulai ? 'Berhenti' : ms ? 'Lanjut' : 'Mulai'}</Btn></div></div>
+      {s.putar.length > 0 && <div className="kotak"><div className="rinci">{s.putar.map((x, i) => <div key={i}><span>Putaran {i + 1}</span><span><b>{numT((x - (s.putar[i - 1] ?? 0)) / 1000, 1)} dtk</b> <span className="redup">{sw(x)}</span></span></div>).reverse()}</div></div>}</>
+      : <>{t.map(x => { const r = sisaTimer(x), habis = r <= 0; return <div className="kotak" key={x.id}><div className="baris-ket"><h2>{x.nama || `${durasi(x.lama / 1000)}`}</h2><IkonBtn ikon={X} label={`Hapus timer ${x.nama}`} onClick={() => { batalIngatkan('timer' + x.id); setT(o => o.filter(y => y.id !== x.id)) }} /></div><div className="nilai-besar" style={{ fontSize: 60, color: habis ? 'var(--bahaya)' : undefined }} data-testid="timer">{habis ? 'Selesai' : <Jam t={durasi(Math.ceil(r / 1000))} />}</div>{!habis && <div className="batang"><i style={{ width: `${(1 - r / x.lama) * 100}%` }} /></div>}
+          <div className="aksi">{habis ? <Btn jenis="utama" onClick={() => { audioCtx(); const y = { ...x, akhir: Date.now() + x.lama, bunyi: false }; setT(o => o.map(z => (z.id === x.id ? y : z))); pasang(y) }}>Ulangi</Btn> : <><Btn onClick={() => { const y = x.akhir ? { ...x, akhir: x.akhir + 6e4, lama: x.lama + 6e4 } : { ...x, sisa: x.sisa + 6e4, lama: x.lama + 6e4 }; setT(o => o.map(z => (z.id === x.id ? y : z))); if (y.akhir) pasang(y) }}>Tambah 1 menit</Btn><Btn ikon={x.akhir ? Pause : Play} onClick={() => { const y = x.akhir ? { ...x, akhir: null, sisa: r } : { ...x, akhir: Date.now() + x.sisa }; setT(o => o.map(z => (z.id === x.id ? y : z))); if (y.akhir) pasang(y); else batalIngatkan('timer' + x.id) }}>{x.akhir ? 'Jeda' : 'Lanjut'}</Btn></>}</div></div> })}
+        <div className="kotak"><h2>{t.length ? 'Timer lain' : 'Berapa lama?'}</h2><div className="aksi">{[1, 3, 5, 10, 15, 30].map(x => <Btn key={x} style={{ flex: '1 1 28%' }} onClick={() => mulai(x)}>{x} mnt</Btn>)}</div><Kolom label="Untuk apa (boleh kosong)"><Teks value={nama} on={setNama} placeholder="Rebus telur" maxLength={40} /></Kolom><Kolom baris label="Lama lain"><Langkah label="Lama timer" value={mnt} on={setMnt} min={1} max={600} akhiran=" mnt" /></Kolom><Btn jenis="utama" ikon={Play} onClick={() => mulai(mnt)}>Mulai {mnt} menit</Btn></div>
+        {!bisaIngatkan && <p className="redup">Di browser, timernya berbunyi selama halaman ini terbuka. Aplikasi Android tetap memberi tahu walau ditutup.</p>}</>}</>
+}

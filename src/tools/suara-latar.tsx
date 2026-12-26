@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pause, Play } from '@phosphor-icons/react'
-import { Btn, Catatan, Geser, Hasil, Pilih, useKerja } from '../ui/kit'
+import { Btn, Catatan, Geser, Hasil, Lipat, Pilih, useKerja } from '../ui/kit'
 import { useStored } from '../lib/store'
 import { campur, SUARA, type NamaSuara } from '../lib/audio'
 import { durasi } from '../lib/format'
@@ -32,7 +32,7 @@ export default function SuaraLatar() {
   return <><div className="kotak">{k.bar ?? <Btn jenis="utama" ikon={main ? Pause : Play} disabled={!ada} onClick={main ? mati : nyala}>{main ? (akhir ? `Berhenti (mati dalam ${durasi((akhir - Date.now()) / 1000)})` : 'Berhenti') : 'Putar'}</Btn>}
       <Pilih label="Mati otomatis" value={mnt} on={v => { setMnt(v); if (main) { aturMati(v ? Date.now() + v * 6e4 : null); kabar(v ? `Akan mati dalam ${v} menit` : 'Diputar terus') } }} opsi={[[0, 'Terus'], [15, '15 mnt'], [30, '30 mnt'], [60, '1 jam'], [120, '2 jam']]} /></div>
     <Pilih label="Racikan siap pakai" value={PRESET.find(p => JSON.stringify(p[1]) === JSON.stringify(r))?.[0] ?? ''} on={n => setR(PRESET.find(p => p[0] === n)![1])} opsi={PRESET.map(p => [p[0], p[0]] as const)} />
-    <div className="kotak"><h2>Racik sendiri</h2>{(Object.keys(SUARA) as NamaSuara[]).map(n => <Geser key={n} label={SUARA[n]} value={r[n] ?? 0} on={v => setR(o => ({ ...o, [n]: v }))} min={0} max={1} step={.05} tampil={r[n] ? `${Math.round(r[n]! * 100)}%` : 'mati'} />)}<Btn onClick={() => setR({})}>Kosongkan</Btn></div>
+    <Lipat judul="Racik sendiri">{(Object.keys(SUARA) as NamaSuara[]).map(n => <Geser key={n} label={SUARA[n]} value={r[n] ?? 0} on={v => setR(o => ({ ...o, [n]: v }))} min={0} max={1} step={.05} tampil={r[n] ? `${Math.round(r[n]! * 100)}%` : 'mati'} />)}<Btn onClick={() => setR({})}>Kosongkan</Btn></Lipat>
     <Catatan>Untuk bayi, taruh HP jauh dari kasur dan pakai volume pelan.</Catatan>
     <Btn disabled={!ada} onClick={() => setJadi([{ name: 'suara-latar.wav', blob: campur(r) }])}>Simpan racikan jadi berkas audio</Btn><Hasil files={jadi} dari="suara-latar" /></>
 }
